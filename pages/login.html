@@ -17,8 +17,13 @@
   const next = new URLSearchParams(location.search).get('next') || '/me';
   const safeNext = next.startsWith('/') && !next.startsWith('//') ? next : '/me';
   const f = $('#f'), go = $('#go'), msg = $('#msg');
-  sb.auth.getSession().then(({ data }) => { if (data.session) location.href = safeNext; });
-  sb.auth.onAuthStateChange((ev, session) => { if (session) location.href = safeNext; });
+  const after = async () => {
+    const m = await me(true);
+    const unfinished = m && m.acc && ['unverified', 'more_info', 'rejected'].includes(m.acc.verification);
+    location.href = unfinished ? '/join' : safeNext;
+  };
+  sb.auth.getSession().then(({ data }) => { if (data.session) after(); });
+  sb.auth.onAuthStateChange((ev, session) => { if (session) after(); });
   f.addEventListener('submit', async e => {
     e.preventDefault(); msg.className = 'err'; msg.textContent = '';
     const email = $('#email').value.trim();

@@ -43,6 +43,7 @@
   const RS = { pending_admin: 'בבדיקה אצלנו', forwarded: 'הועברה', accepted: 'התקבלה', declined: 'נדחתה', rejected: 'לא אושרה' };
   (async () => {
     const M = await requireLogin(), R = await ref(), V = $('#view');
+    if (M.acc && M.acc.verification === 'unverified' && !M.admin) { location.href = '/join'; return; }
     $('#hi').textContent = M.email;
     const [card, sent, inbox, apps, jobs, revs] = await Promise.all([
       sb.from('cards').select('*').eq('owner', M.uid).maybeSingle(),

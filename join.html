@@ -328,14 +328,21 @@
         const { error } = await sb.from('cards').update({ status: 'pending' }).eq('owner', M.uid).in('status', ['draft', 'rejected']);
         if (error) { $('#n').disabled = false; return ($('#e').textContent = errText(error)); }
       }
-      const { error } = await sb.from('accounts').update({ verification: 'submitted' }).eq('id', M.uid);
-      if (error) { $('#n').disabled = false; return ($('#e').textContent = errText(error)); }
+      if (M.acc.verification !== 'approved') {
+        const { error } = await sb.from('accounts').update({ verification: 'submitted' }).eq('id', M.uid);
+        if (error) { $('#n').disabled = false; return ($('#e').textContent = errText(error)); }
+      }
       sessionStorage.removeItem('sm_docs_' + M.uid);
       M = await me(true); done();
     };
   }
 
   load().then(() => {
+    const cardOpen = !isAgency() && (!CARD || ['draft', 'rejected'].includes(CARD.status));
+    if (M.acc.verification === 'approved' && cardOpen) {
+      if (CARD?.status === 'rejected') view.insertAdjacentHTML('beforebegin', '<p class="panel" style="margin-bottom:16px">הכרטיס לא אושר. אפשר לתקן ולשלוח שוב.</p>');
+      return go(2);
+    }
     if (['submitted', 'approved'].includes(M.acc.verification)) return done();
     if (M.acc.verification === 'more_info' || M.acc.verification === 'rejected') {
       view.insertAdjacentHTML('beforebegin', `<p class="panel" style="margin-bottom:16px">${M.acc.verification === 'more_info' ? 'ביקשנו מסמך או פרט נוסף. עדכנו ושלחו שוב.' : 'ההרשמה לא אושרה. אפשר לתקן ולשלוח שוב, או לפנות אלינו.'}</p>`);
