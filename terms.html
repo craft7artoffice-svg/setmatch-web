@@ -41,8 +41,19 @@
 .terms nav a{color:var(--dark);text-decoration:none;padding:4px 0}
 .terms nav a:hover,.terms nav a:focus-visible{text-decoration:underline;text-decoration-color:var(--teal)}
 .terms article{max-width:760px;line-height:1.8;font-size:17px}
-.terms h2{margin:40px 0 10px;font-size:24px;scroll-margin-top:100px}
-.terms h2:first-of-type{margin-top:0}
+.terms .sec{scroll-margin-top:100px}
+.sec{border-bottom:1px solid var(--gray-30)}
+.sec summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:18px 4px;min-height:44px}
+.sec summary::-webkit-details-marker{display:none}
+.sec summary h2{margin:0!important;font-size:21px}
+.sec summary::after{content:"+";flex:none;width:34px;height:34px;border-radius:999px;border:1px solid var(--gray);display:grid;place-items:center;font-size:22px;line-height:1;transition:transform .2s}
+.sec[open] summary::after{content:"−";background:var(--teal-12);border-color:var(--teal)}
+.sec summary:hover h2{text-decoration:underline;text-decoration-color:var(--teal)}
+.sec summary:focus-visible{outline:3px solid var(--teal);outline-offset:2px;border-radius:10px}
+.sec-b{padding:0 4px 20px}
+.sec-b>p:first-child{margin-top:0}
+.sec-tools{display:flex;gap:10px;flex-wrap:wrap;margin:4px 0 8px}
+@media (prefers-reduced-motion:reduce){.sec summary::after{transition:none}}
 .terms ol,.terms ul{padding-inline-start:22px;margin:8px 0}
 .terms li{margin:6px 0}
 .terms .draft{padding:16px 20px;border-radius:16px;background:var(--gold-12);border:1px solid var(--gold);margin-bottom:28px;font-size:16px}
@@ -64,25 +75,30 @@
   <p class="draft"><strong>טיוטה לבדיקת עורך דין.</strong> הנוסח מבוסס על החוקים הרלוונטיים ועל אתרים דומים, אבל הוא עדיין לא אושר משפטית. פרטים שמסומנים <span class="ph">[כך]</span> יושלמו לפני העלייה לאוויר.</p>
   <p>התקנון מנוסח לנוחות בלשון זכר או נקבה ופונה לכל המגדרים. השימוש באתר מהווה הסכמה לתקנון, לכללי הבטיחות ולמדיניות הפרטיות.</p>
 
-  <h2 id="t1">1. מי אנחנו</h2>
+  <div class="sec-tools"><button type="button" class="btn btn-line btn-sm" id="openAll">פתיחת כל הסעיפים</button><button type="button" class="btn btn-line btn-sm" id="closeAll">סגירת הכל</button></div>
+  <details class="sec" id="t1"><summary><h2>1. מי אנחנו</h2></summary>
+  <div class="sec-b">
   <p>SetMatch (״האתר״, ״אנחנו״) מופעל על ידי <span class="ph">[שם העוסק או החברה]</span>, <span class="ph">[מספר עוסק או ח.פ.]</span>, <span class="ph">[כתובת]</span>. ״משתמש״ הוא כל מי שנרשם לאתר: טאלנט, בעל מקצוע, נציג סוכנות או מפרסם משרה.</p>
-
-  <h2 id="t2">2. מה השירות</h2>
+  </div></details>
+  <details class="sec" id="t2"><summary><h2>2. מה השירות</h2></summary>
+  <div class="sec-b">
   <ol>
     <li>SetMatch הוא מאגר סגור ומאומת של טאלנטים ואנשי הפקה, ולוח דרושים. הוא מאפשר למצוא, לפנות ולהגיע להסכמה על עבודה, דרך האתר בלבד.</li>
     <li>אנחנו פלטפורמה טכנולוגית בלבד. אנחנו לא המעסיקים, לא סוכנות ייצוג ולא צד להתקשרות שנוצרת בין משתמשים. התנאים, השכר, הביטוח וההיתרים הם באחריות הצדדים.</li>
     <li>איננו מתחייבים שמשתמש ימצא עבודה, שמשרה תתאים, או שהשירות יפעל תמיד בלי תקלות.</li>
   </ol>
-
-  <h2 id="t3">3. הרשמה וחשבון</h2>
+  </div></details>
+  <details class="sec" id="t3"><summary><h2>3. הרשמה וחשבון</h2></summary>
+  <div class="sec-b">
   <ol>
     <li>ההרשמה העצמית מגיל 18. מתחת לגיל 18, ההרשמה נעשית רק על ידי הורה או אפוטרופוס, שאחראי לחשבון ולפעילות בו עד גיל 18.</li>
     <li>כל משתמש עובר אימות זהות ידני. מסמכי האימות משמשים לבדיקה בלבד, לא נשלחים לשום שירות חיצוני, ונמחקים אחרי ההחלטה.</li>
     <li>מותר חשבון אישי אחד לכל אדם. אסור להירשם בשם של מישהו אחר, או לתת למישהו אחר להשתמש בחשבון.</li>
     <li>הכניסה לאתר היא בקישור שנשלח למייל. המשתמש אחראי לשמור על הגישה לתיבת המייל שלו.</li>
   </ol>
-
-  <h2 id="t4">4. אחריות לפרטים ולרישיונות</h2>
+  </div></details>
+  <details class="sec" id="t4"><summary><h2>4. אחריות לפרטים ולרישיונות</h2></summary>
+  <div class="sec-b">
   <p class="key"><strong>כל הפרטים שמופיעים בכרטיס, כולל מאפיינים, ניסיון, כישורים ורישיונות, הם באחריות המשתמש בלבד.</strong></p>
   <ol>
     <li>המשתמש מצהיר שכל הפרטים שמילא נכונים ומעודכנים, ומתחייב לעדכן אותם כשמשהו משתנה.</li>
@@ -91,16 +107,18 @@
     <li>לפני עבודה שדורשת רישיון, מומלץ לבקש לראות את הרישיון הפיזי בתוקף. משתמש שיתבקש להציג רישיון פיזי יעשה זאת.</li>
     <li>רישיון שפג יורד מהכרטיס אוטומטית ביום התפוגה, עד שיאושר מסמך חדש.</li>
   </ol>
-
-  <h2 id="t5">5. תוכן שמעלים</h2>
+  </div></details>
+  <details class="sec" id="t5"><summary><h2>5. תוכן שמעלים</h2></summary>
+  <div class="sec-b">
   <ol>
     <li>כל תמונה, סרטון וטקסט נבדקים לפני שהם מוצגים. אנחנו רשאים לסרב לתוכן, להסתיר אותו או להסיר אותו, לפי שיקול דעתנו.</li>
     <li>אסור להעלות: תוכן מיני, עירום או רמיזות; הפניות לאתרים או לפלטפורמות חיצוניות; טלפון, מייל, קישורים ושמות משתמש; תוכן פוגעני, מפלה או מאיים; תוכן שמפר זכויות של אחרים.</li>
     <li>בגדי ים והלבשה תחתונה מותרים למבוגרים בלבד, בתחומים שבהם זה מקובל, ואחרי בדיקה ידנית.</li>
     <li>המשתמש מאשר שיש לו את כל הזכויות בתוכן שהעלה, ומעניק לנו רשות להציג אותו באתר למשתמשים מורשים, כל עוד הכרטיס פעיל.</li>
   </ol>
-
-  <h2 id="t6">6. כללי התנהגות ובטיחות</h2>
+  </div></details>
+  <details class="sec" id="t6"><summary><h2>6. כללי התנהגות ובטיחות</h2></summary>
+  <div class="sec-b">
   <ol>
     <li>כל הקשר בין משתמשים עובר דרך האתר, עד שפנייה אושרה על ידי שני הצדדים. אסור לבקש או למסור פרטי קשר לפני כן.</li>
     <li>אף אחד מטעמנו לא יבקש כסף על אודישן. אסור לבקש תשלום ממשתמש תמורת אודישן, ליהוק או ייצוג. מי שנתקל בבקשה כזו מתבקש לדווח.</li>
@@ -108,8 +126,9 @@
     <li>כל משתמש רשאי לעצור ולעזוב צילום או פגישה שבהם הוא מרגיש לא בטוח, בלי שזה יפגע בכרטיס שלו.</li>
     <li>פרטים נוספים ב<a href="/safety">כללי הבטיחות</a>, שהם חלק מהתקנון.</li>
   </ol>
-
-  <h2 id="t7">7. קטינים</h2>
+  </div></details>
+  <details class="sec" id="t7"><summary><h2>7. קטינים</h2></summary>
+  <div class="sec-b">
   <ol>
     <li>כרטיס של קטין מנוהל על ידי ההורה או האפוטרופוס. כל פנייה לקטין מגיעה קודם לצוות SetMatch, ורק אחרי בדיקה מועברת להורה.</li>
     <li>חוות דעת על קטינים אינן מוצגות בכרטיס. במשרות לקטינים אסורים בגדי ים והלבשה תחתונה.</li>
@@ -117,8 +136,9 @@
     <li>מותר ורצוי שקטין יגיע לכל צילום עם הורה או מלווה מבוגר.</li>
     <li>ביום ההולדת ה-18, הכרטיס עובר לאחריות בעל הכרטיס.</li>
   </ol>
-
-  <h2 id="t8">8. מפרסמי משרות</h2>
+  </div></details>
+  <details class="sec" id="t8"><summary><h2>8. מפרסמי משרות</h2></summary>
+  <div class="sec-b">
   <ol>
     <li>כל משרה נבדקת לפני פרסום, ומוצגת עד 7 ימים.</li>
     <li>המפרסם מתחייב לנסח את המודעה לפי חוק שוויון ההזדמנויות בעבודה: בלשון זכר ונקבה, ועם דרישות שקשורות לתפקיד בלבד.</li>
@@ -126,58 +146,79 @@
     <li>המפרסם אחראי לתנאים שפרסם, לתשלום, לביטוח, להיתרים הנדרשים ולבטיחות במקום העבודה.</li>
     <li>לפני עבודה שדורשת רישיון, המפרסם מתבקש לראות את הרישיון הפיזי של המועמד.</li>
   </ol>
-
-  <h2 id="t9">9. לחיצת יד וחוות דעת</h2>
+  </div></details>
+  <details class="sec" id="t9"><summary><h2>9. לחיצת יד וחוות דעת</h2></summary>
+  <div class="sec-b">
   <ol>
     <li>אחרי שפנייה או מועמדות התקבלו, שני הצדדים מאשרים את התנאים ב״לחיצת יד״. אחרי האישור, התנאים ננעלים ואי אפשר לשנות אותם בלי הסכמה מחודשת של שני הצדדים.</li>
     <li>חוות דעת אפשר לכתוב רק אחרי עבודה שהושלמה. היא צריכה לשקף חוויה אמיתית. אנחנו רשאים להסיר חוות דעת שמפרה את התקנון.</li>
   </ol>
-
-  <h2 id="t10">10. השלמת הכרטיס והרשאות</h2>
+  </div></details>
+  <details class="sec" id="t10"><summary><h2>10. השלמת הכרטיס והרשאות</h2></summary>
+  <div class="sec-b">
   <p>חלק מהפעולות נפתחות רק כשהכרטיס מלא מספיק. למשל: שליחת פניות, הגשת מועמדות, הופעה בחיפוש והתראות התאמה. האחוז הנדרש לכל פעולה מוצג באזור האישי, ואנחנו רשאים לשנות אותו. עד שמגיעים לאחוז הנדרש, הכרטיס מוצג רק בסוף המאגר, ואפשר לקבל פניות ולענות עליהן.</p>
-
-  <h2 id="t11">11. הסרה, הגבלה ומחיקה</h2>
+  </div></details>
+  <details class="sec" id="t11"><summary><h2>11. הסרה, הגבלה ומחיקה</h2></summary>
+  <div class="sec-b">
   <ol>
     <li>אנחנו רשאים להסיר משתמש שהפר את התקנון, או שיש חשש לבטיחות של אחרים. המשתמש יראה את סיבת ההסרה.</li>
     <li>משתמש שהוסר לא יוכל להירשם שוב עם אותה תעודת זהות או אותו מייל, אלא אם הוחלט אחרת. הוא רשאי לשלוח בקשת חזרה אחת. אנחנו רשאים להחזיר את החשבון במלואו, להחזיר אותו עם הגבלות לתקופה מוגבלת, או להשאיר את ההסרה.</li>
     <li>משתמש רשאי לבקש בכל עת למחוק את החשבון. במחיקה לצמיתות, כל פרטי החשבון נמחקים. לחיצות יד וחוות דעת שהושלמו נשארות בלי שם, כדי לא לפגוע בצד השני.</li>
   </ol>
-
-  <h2 id="t12">12. תשלומים ומנויים</h2>
+  </div></details>
+  <details class="sec" id="t12"><summary><h2>12. תשלומים ומנויים</h2></summary>
+  <div class="sec-b">
   <ol>
     <li>ההרשמה האישית חינמית. המחירים של מסלולים בתשלום, כמו מסלול לסוכנויות, מוצגים באתר לפני התשלום, וכוללים מע״מ אם הוא חל.</li>
     <li>מנוי מתחדש באופן קבוע, עד שמבטלים אותו. התשלום הראשון נגבה רק אחרי אישור החשבון.</li>
     <li>ביטול עסקה ייעשה לפי חוק הגנת הצרכן ותקנות הגנת הצרכן (ביטול עסקה). <span class="ph">[פירוט מועדי הביטול, דמי הביטול ודרך הביטול, לניסוח עם עורך הדין]</span></li>
   </ol>
-
-  <h2 id="t13">13. פרטיות</h2>
+  </div></details>
+  <details class="sec" id="t13"><summary><h2>13. פרטיות</h2></summary>
+  <div class="sec-b">
   <ol>
     <li>אנחנו אוספים רק את המידע שנדרש לשירות, ושומרים אותו לפי חוק הגנת הפרטיות. פרטים מלאים יופיעו במדיניות הפרטיות.</li>
     <li>שם מלא, תעודת זהות, טלפון, מייל וכתובת לא מוצגים לאף משתמש. בכרטיס מוצגים שם פרטי ואזור בלבד.</li>
     <li>מסמכי אימות ורישיונות נמחקים אחרי הבדיקה. נשמר רק הרישום שהבדיקה בוצעה, מתי ועל ידי מי.</li>
     <li>כל משתמש רשאי לבקש לעיין במידע עליו, לתקן אותו או למחוק אותו, דרך <span class="ph">[כתובת מייל לפניות פרטיות]</span>.</li>
   </ol>
-
-  <h2 id="t14">14. הגבלת אחריות</h2>
+  </div></details>
+  <details class="sec" id="t14"><summary><h2>14. הגבלת אחריות</h2></summary>
+  <div class="sec-b">
   <ol>
     <li>השירות ניתן כמו שהוא (״AS IS״). איננו אחראים למעשים או למחדלים של משתמשים, לנכונות הפרטים שמסרו, או לתוצאות של התקשרות ביניהם.</li>
     <li>המשתמש ישפה אותנו על כל נזק או הוצאה שייגרמו לנו בגלל הפרה של התקנון על ידו.</li>
     <li><span class="ph">[תקרת אחריות וסייגים נוספים, לניסוח עם עורך הדין]</span></li>
   </ol>
-
-  <h2 id="t15">15. קניין רוחני</h2>
+  </div></details>
+  <details class="sec" id="t15"><summary><h2>15. קניין רוחני</h2></summary>
+  <div class="sec-b">
   <p>העיצוב, הקוד, הלוגו והשם SetMatch שייכים לנו. אסור להעתיק אותם, לאסוף מידע מהאתר באופן אוטומטי, או להשתמש במאגר למטרה שאינה מציאת עבודה או אנשי מקצוע.</p>
-
-  <h2 id="t16">16. שינויים בתקנון</h2>
+  </div></details>
+  <details class="sec" id="t16"><summary><h2>16. שינויים בתקנון</h2></summary>
+  <div class="sec-b">
   <p>אנחנו רשאים לעדכן את התקנון. על שינוי מהותי נודיע באתר או במייל, לפני שהוא נכנס לתוקף. המשך השימוש אחרי העדכון הוא הסכמה לנוסח החדש.</p>
-
-  <h2 id="t17">17. דין וסמכות שיפוט</h2>
+  </div></details>
+  <details class="sec" id="t17"><summary><h2>17. דין וסמכות שיפוט</h2></summary>
+  <div class="sec-b">
   <p>על התקנון חלים דיני מדינת ישראל. סמכות השיפוט הבלעדית נתונה לבתי המשפט המוסמכים ב<span class="ph">[עיר]</span>.</p>
-
-  <h2 id="t18">18. יצירת קשר</h2>
+  </div></details>
+  <details class="sec" id="t18"><summary><h2>18. יצירת קשר</h2></summary>
+  <div class="sec-b">
   <p>לשאלות על התקנון: <span class="ph">[כתובת מייל]</span>. לדיווח על בעיית בטיחות: דרך כפתור ״דיווח״ בכל כרטיס, או בעמוד <a href="/safety">הבטיחות</a>.</p>
+  </div></details>
 </article>
 </div></section>
+<script>
+{
+  const Q = q => [...document.querySelectorAll(q)], secs = Q('.sec');
+  const openHash = () => { const d = location.hash && document.getElementById(location.hash.slice(1)); if (d && d.tagName === 'DETAILS') { d.open = true; d.scrollIntoView({ block: 'start' }); } };
+  Q('.terms nav a').forEach(a => a.addEventListener('click', () => { const d = document.getElementById(a.getAttribute('href').slice(1)); if (d) d.open = true; }));
+  document.getElementById('openAll').onclick = () => secs.forEach(d => (d.open = true));
+  document.getElementById('closeAll').onclick = () => secs.forEach(d => (d.open = false));
+  addEventListener('hashchange', openHash); openHash();
+}
+</script>
 
 </main>
 <footer class="ftr">
