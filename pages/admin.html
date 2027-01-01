@@ -45,7 +45,8 @@ dl.kv dt{color:#5e5d5d}dl.kv dd{margin:0;font-weight:500}
   }
 
   async function acc() {
-    const { data } = await sb.from('accounts').select('id,account_type,is_minor,verification,created_at,accounts_private(*)').in('verification', ['submitted', 'more_info']).order('created_at');
+    let { data } = await sb.from('accounts').select('id,account_type,is_minor,verification,created_at,accounts_private(*)').in('verification', ['submitted', 'more_info', 'approved']).order('created_at');
+    data = (data || []).filter(a => a.verification !== 'approved' || !(a.accounts_private && a.accounts_private.first_name));
     V.innerHTML = '<div class="list">' + ((data || []).map(a => {
       const p = a.accounts_private || {};
       return `<div class="panel" data-id="${a.id}"><h2>${esc(p.full_name)} ${a.is_minor ? '<span class="tag badge-minor">קטינ/ה</span>' : ''} ${a.account_type === 'agency' ? '<span class="tag" style="--c:var(--dark);color:#fff">סוכנות</span>' : ''}</h2>
@@ -56,10 +57,10 @@ dl.kv dt{color:#5e5d5d}dl.kv dd{margin:0;font-weight:500}
         <dl class="kv"><dt>ת"ז</dt><dd>${esc(p.id_number)}</dd><dt>תאריך לידה</dt><dd>${esc(p.birth_date)}</dd><dt>יישוב</dt><dd>${esc(p.home_city)}</dd><dt>טלפון</dt><dd>${esc(p.phone)}</dd>
         <dt>מילא/ה</dt><dd>${({ self: 'בעצמו/ה', parent: 'הורה', guardian: 'אפוטרופוס/ית' })[p.filled_by] || ''}</dd>
         ${a.is_minor ? `<dt>הורה</dt><dd>${esc(p.guardian_name)} · ת"ז ${esc(p.guardian_id_number)} · ${esc(p.guardian_phone)}</dd>` : ''}
-        <dt>נשלח</dt><dd>${fmt(a.created_at)} · ${a.verification === 'more_info' ? 'ממתין למסמך נוסף' : 'ממתין לבדיקה'}</dd></dl>
+        <dt>נשלח</dt><dd>${fmt(a.created_at)} · ${a.verification === 'approved' ? '<span class="flag">מאושר, חסר שם פרטי בעברית</span>' : a.verification === 'more_info' ? 'ממתין למסמך נוסף' : 'ממתין לבדיקה'}</dd></dl>
         <p class="hint">השוו את תאריך הלידה לתעודה. מי שהצהיר/ה על גיל לא נכון: לדחות או להעביר לרישום קטינים.</p>
-        <div class="docs" data-docs="${a.id}"><span class="muted">טוען מסמכים...</span></div>
-        <div class="row"><button class="btn btn-gold btn-sm" data-ok="${a.id}">אישור ומחיקת המסמכים</button><button class="btn btn-line btn-sm" data-more="${a.id}">בקשת מסמך נוסף</button><button class="btn btn-danger btn-sm" data-no="${a.id}">דחייה</button></div></div>`;
+        ${a.verification === 'approved' ? '' : `<div class="docs" data-docs="${a.id}"><span class="muted">טוען מסמכים...</span></div>`}
+        ${a.verification === 'approved' ? '' : `<div class="row"><button class="btn btn-gold btn-sm" data-ok="${a.id}">אישור ומחיקת המסמכים</button><button class="btn btn-line btn-sm" data-more="${a.id}">בקשת מסמך נוסף</button><button class="btn btn-danger btn-sm" data-no="${a.id}">דחייה</button></div>`}</div>`;
     }).join('') || '<p class="empty">אין בקשות אימות פתוחות.</p>') + '</div>';
     for (const el of $$('[data-docs]')) {
       const { data: files } = await sb.storage.from('verification').list(el.dataset.docs);

@@ -154,7 +154,7 @@
     view.innerHTML = `<form class="panel" id="f" novalidate><h2>פרטים מקצועיים</h2>
       <p class="sub">מה שתמלאו כאן בונה את הכרטיס ואת ההתאמות. מאפיין עם 🔒 משמש להתאמה בלבד ולא מוצג לאף אחד.</p>
       <div class="grid">
-        <div class="fld"><label for="first">שם פרטי להצגה <span class="who">${minor ? '(של הקטינ/ה)' : ''}</span></label><input id="first" type="text" value="${esc(P.first_name)}" readonly aria-readonly="true"><small class="hint">נלקח אוטומטית מהשם הפרטי שבתעודת הזהות.</small></div>
+        <div class="fld"><span style="font-weight:700;font-size:15px">השם שיוצג בכרטיס</span>${P.first_name ? `<p style="font-size:20px;font-weight:800;margin:4px 0 0">${esc(P.first_name)}</p><small class="hint">זה השם הפרטי שמילאת בפרטים האישיים. אין צורך למלא אותו שוב.</small>` : `<p class="err" style="margin:4px 0 0">חסר שם פרטי בעברית בפרטים האישיים. ${['submitted', 'approved'].includes(M.acc.verification) ? 'הפרטים נעולים אחרי השליחה, ולכן הצוות שלנו יתקן אותו לפי התעודה.' : '<a href="#" id="back1">חזרה לפרטים האישיים</a>'}</p>`}</div>
         <div class="fld"><label for="reg">אזור</label><select id="reg" required><option value="">בחירה</option>${R.regions.map(r => `<option value="${r.id}"${cur.region === r.id ? ' selected' : ''}>${esc(r.name_he)}</option>`).join('')}</select></div>
       </div>
       <fieldset class="fld" style="margin-top:16px"><legend>טאלנט: מול המצלמה ועל הבמה</legend><div class="chips">${roles.filter(r => r.grp === 'talent').map(r => `<label class="chip"><input type="checkbox" name="role" value="${r.id}"${(cur.roles || []).includes(r.id) ? ' checked' : ''}><span>${esc(r.name_he)}</span></label>`).join('')}</div></fieldset>
@@ -172,8 +172,10 @@
     };
     $$('input[name=role]').forEach(i => i.addEventListener('change', paintAttrs)); paintAttrs();
     $('#b').onclick = () => go(1);
+    $('#back1')?.addEventListener('click', e => { e.preventDefault(); go(1); });
     $('#f').addEventListener('submit', async e => {
       e.preventDefault(); const E = $('#e'); E.textContent = '';
+      if (!P.first_name) return (E.textContent = 'חסר שם פרטי בעברית בפרטים האישיים.');
       const sel = $$('input[name=role]:checked').map(i => i.value);
       if (!$('#reg').value || !sel.length) return (E.textContent = 'צריך אזור ולפחות תפקיד אחד.');
       const all = readAttrs($('#attrs')), pub = {}, pri = {};
