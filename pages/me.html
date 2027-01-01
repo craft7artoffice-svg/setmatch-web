@@ -23,7 +23,7 @@
     const today = new Date().toLocaleDateString('en-CA');
     V.innerHTML = `
       <div class="panel"><h2>מצב החשבון: ${ST[v]}</h2>
-        <p class="sub">${v === 'approved' ? 'אפשר לפנות, להגיש מועמדות ולפרסם הצעות.' : v === 'submitted' ? 'הצוות בודק את הפרטים. בינתיים אפשר לצפות במאגר ובלוח הדרושים.' : 'כדי להשתמש באתר צריך להשלים את ההרשמה.'}</p>
+        <p class="sub">${v === 'approved' ? 'החשבון מאומת. מה פתוח לך תלוי בכמה הכרטיס מלא, ראו למטה.' : v === 'submitted' ? 'הצוות בודק את הפרטים. בינתיים אפשר לצפות במאגר ובלוח הדרושים.' : 'כדי להשתמש באתר צריך להשלים את ההרשמה.'}</p>
         ${['unverified', 'more_info', 'rejected'].includes(v) ? '<a class="btn btn-gold" href="/join">להשלמת ההרשמה</a>' : ''}</div>
       ${c ? `<div class="panel"><h2>הכרטיס שלי: ${CS[c.status]}</h2>
         <p class="sub">${c.status === 'approved' ? 'כל שינוי נשלח לאישור לפני שהוא מתעדכן בכרטיס.' : c.status === 'pending' ? 'הכרטיס ייפתח במאגר אחרי האישור.' : ''}</p>
@@ -34,10 +34,80 @@
         </div>
         ${(revs.data || []).length ? `<p class="hint" style="margin-top:10px">בקשת עדכון אחרונה: ${({ pending: 'בבדיקה', approved: 'אושרה', rejected: 'לא אושרה' })[revs.data[0].status]}${revs.data[0].review_note ? ' · ' + esc(revs.data[0].review_note) : ''}</p>` : ''}
         <div id="editbox"></div></div>` : ''}
+      ${c ? '<div id="complete"></div>' : ''}
+      ${c ? '<div class="panel"><h2>רישיונות והסמכות</h2><p class="sub">רישיון מופיע בכרטיס רק אחרי אישור, ויורד ממנו אוטומטית ביום שהוא פג. 30 יום לפני כן תופיע כאן תזכורת לחדש.</p><div id="licwarn"></div><div id="licbox" class="jn-chbody"></div><p class="err" id="le"></p><div class="row"><button class="btn btn-gold" id="ls" type="button">שמירה ושליחה לאישור</button></div></div>' : ''}
       <div class="panel"><h2>פניות אליי</h2><div class="list" id="inbox"></div></div>
       <div class="panel"><h2>פניות ששלחתי</h2><div class="list">${(sent.data || []).map(r => `<div class="item"><span>${new Date(r.created_at).toLocaleDateString('he-IL')}</span><span class="tag">${RS[r.status]}</span></div>`).join('') || '<p class="empty">עוד לא שלחת פניות.</p>'}</div></div>
       <div class="panel"><h2>מועמדויות</h2><div class="list">${(apps.data || []).map(a => `<a class="item" href="/job?id=${a.job_id}" style="text-decoration:none"><span>${new Date(a.created_at).toLocaleDateString('he-IL')}</span><span class="tag">${esc(a.status)}</span></a>`).join('') || '<p class="empty">עוד לא הגשת מועמדות.</p>'}</div></div>
       <div class="panel"><h2>ההצעות שפרסמתי</h2><div class="list">${(jobs.data || []).map(j => `<a class="item" href="/job?id=${j.id}" style="text-decoration:none"><b>${esc(j.title)}</b><span class="tag">${({ pending: 'בבדיקה', approved: 'פורסמה', rejected: 'לא אושרה', closed: 'נסגרה', expired: 'פגה' })[j.status]}</span></a>`).join('') || '<p class="empty">עוד לא פרסמת הצעות.</p>'}</div></div>`;
+    if (c) { paintComplete(c); paintLicenses(); }
+    async function paintLicenses() {
+      const mine = (await sb.from('member_licenses').select('*').eq('owner', M.uid)).data || [];
+      const soon = mine.filter(l => l.status === 'approved' && daysTo(l.expires_on) <= 30);
+      $('#licwarn').innerHTML = soon.map(l => `<p class="jn-tip" style="margin-bottom:10px">${daysTo(l.expires_on) < 0 ? `הרישיון ${esc(R.licName[l.code])} פג ב-${new Date(l.expires_on).toLocaleDateString('he-IL')} והוסר מהכרטיס. כדי להחזיר אותו, מעלים מסמך חדש.` : `הרישיון ${esc(R.licName[l.code])} יפוג בעוד ${daysTo(l.expires_on)} ימים. כדאי להעלות עכשיו את הרישיון המחודש.`}</p>`).join('');
+      const ed = licenseEditor($('#licbox'), R, M.uid, mine);
+      $('#ls').onclick = async () => {
+        $('#le').textContent = ''; $('#ls').disabled = true;
+        const err = await ed.save(); $('#ls').disabled = false;
+        if (err) return ($('#le').textContent = err);
+        toast('נשמר. מסמכים חדשים נשלחו לאישור.'); paintLicenses();
+      };
+    }
+    async function paintComplete(card) {
+      const { data: priv } = await sb.from('cards_private').select('attrs').eq('owner', M.uid).maybeSingle();
+      const g = grpOf(card.roles, R), scopes = new Set(['shared', ...(g === 'both' ? ['talent', 'pro'] : [g])]);
+      const rel = R.attrs.filter(d => scopes.has(d.scope) && (!card.is_minor || d.allowed_minors) && d.id !== 'open_wear');
+      const vals = { ...(card.attrs || {}), ...((priv && priv.attrs) || {}) };
+      const units = rel.length + 4, unit = 100 / units, pct = card.completion || 0;
+      const thr = R.thr || {}, top = Math.max(0, ...Object.values(thr), 0) || 80;
+      const missing = rel.filter(d => vals[d.id] == null), byTopic = {};
+      missing.forEach(d => (byTopic[d.topic] = byTopic[d.topic] || []).push(d));
+      const photos = (card.media || []).length, items = [];
+      if (photos < 3) items.push({ k: 'photos', l: 'תמונות', d: `לפחות 3 תמונות מאושרות · יש ${photos}`, w: Math.round((3 - photos) * unit) });
+      Object.entries(byTopic).forEach(([t, list]) => items.push({ k: 'attrs', t, l: t, d: list.map(x => x.name_he).join(', '), w: Math.round(list.length * unit), list }));
+      if (!(card.bio || '').trim()) items.push({ k: 'bio', l: 'קצת עליי', d: '2–3 משפטים', w: Math.round(unit) });
+      items.sort((a, b) => b.w - a.w);
+      const jobs = await sb.from('jobs').select('id', { count: 'exact', head: true }).eq('status', 'approved');
+      const locked = Object.entries(thr).filter(([, p]) => pct < p);
+      const title = pct >= top ? '🎉 הכרטיס פתוח' : pct >= top - 10 ? 'כמעט שם!' : 'עוד קצת וזה שלך';
+      const miles = [[25, 'נרשמת'], [50, 'חצי דרך'], [top, 'הכרטיס נפתח']];
+      $('#complete').innerHTML = `<div class="panel cc">
+        <div class="cc-h"><div><h2>${title}</h2><p class="sub">${pct >= top ? 'כל הפעולות פתוחות. כל פרט נוסף עדיין משפר את ההתאמות.' : 'כל חלק כאן לוקח פחות מדקה. תשובה כמו "אין" נחשבת כמו כל תשובה.'}</p></div>
+          <div class="cc-meter"><div class="jn-m-h"><span>הכרטיס מלא</span><span>${pct}%</span></div><div class="jn-m"><b style="width:${pct}%"></b><s style="inset-inline-start:${top}%"></s></div></div></div>
+        ${locked.length && jobs.count ? `<div class="cc-tease"><strong>${jobs.count} משרות פתוחות בלוח עכשיו</strong><span>הגשת מועמדות נפתחת ב-${thr.apply || top}%.</span></div>` : ''}
+        <div class="cc-miles">${miles.map(([p, l]) => `<div class="${pct >= p ? 'on' : ''}"><small>${p}%</small><strong>${pct >= p ? '✓ ' : ''}${l}</strong></div>`).join('')}</div>
+        <div class="cc-perks">${Object.entries(thr).map(([f, p]) => `<span class="${pct >= p ? 'on' : ''}">${pct >= p ? '✓' : '🔒'} ${esc(R.thrLabel[f])}${pct >= p ? '' : ` · ${p}%`}</span>`).join('')}</div>
+        ${pct < (thr.search || top) ? `<p class="hint">עד ${thr.search || top}% הכרטיס מוצג רק בסוף המאגר ולא מופיע בחיפוש. פניות שמגיעות אליך אפשר לקבל ולענות עליהן כבר עכשיו.</p>` : ''}
+        <div class="cc-list">${items.map((x, i) => `<div class="cc-item"><div><strong>${esc(x.l)}</strong> <span class="cc-w">+${x.w}%</span><small>${esc(x.d)}</small></div>
+          ${x.k === 'photos' ? `<span class="hint">${card.status === 'approved' ? 'תמונות נוספות: דרך "בקשה לעדכון הכרטיס"' : '<a href="/join">להוספת תמונות</a>'}</span>` : `<button class="btn btn-gold btn-sm" type="button" data-ci="${i}">השלמה</button>`}
+          <div class="cc-form" id="cf${i}" hidden></div></div>`).join('') || '<p class="empty">הכל מלא. כל הכבוד!</p>'}</div></div>`;
+      $$('[data-ci]').forEach(b => b.onclick = () => {
+        const x = items[+b.dataset.ci], box = $('#cf' + b.dataset.ci);
+        box.hidden = !box.hidden; if (box.hidden) return;
+        box.innerHTML = x.k === 'bio'
+          ? `<div class="fld"><textarea id="cbio" rows="4" maxlength="800" style="border:1px solid var(--gray);border-radius:12px;padding:12px;font:inherit"></textarea><small class="hint">${card.status === 'approved' ? 'נשלח לאישור לפני שמופיע בכרטיס.' : ''}</small></div><div class="row"><button class="btn btn-gold btn-sm" type="button" data-save>שמירה</button></div>`
+          : `<div class="jn-chbody">${x.list.map(d => attrField(d, vals[d.id], { group: g === 'pro' ? 'pro' : 'talent', chips: true, stepper: d.kind === 'מספר', optional: true })).join('')}</div><div class="row"><button class="btn btn-gold btn-sm" type="button" data-save>שמירה</button></div><p class="err"></p>`;
+        $('[data-save]', box).onclick = async () => {
+          let error;
+          if (x.k === 'bio') {
+            const bio = $('#cbio').value.trim(); if (!bio) return;
+            ({ error } = card.status === 'approved'
+              ? await sb.from('card_revisions').insert({ owner: M.uid, payload: { attrs: card.attrs, bio }, private_attrs: (priv && priv.attrs) || {} })
+              : await sb.from('cards').update({ bio }).eq('owner', M.uid));
+          } else {
+            const got = readAttrs(box), pub = { ...(card.attrs || {}) }, pri = { ...((priv && priv.attrs) || {}) };
+            x.list.forEach(d => { if (got[d.id] != null) (d.is_public ? pub : pri)[d.id] = got[d.id]; });
+            if (!Object.keys(got).length) return toast('לא נבחר כלום.', 'err');
+            ({ error } = await sb.from('cards').update({ attrs: pub }).eq('owner', M.uid));
+            if (!error) ({ error } = await sb.from('cards_private').upsert({ owner: M.uid, attrs: pri }));
+          }
+          if (error) return toast(errText(error), 'err');
+          const { data: fresh } = await sb.from('cards').select('*').eq('owner', M.uid).single();
+          toast(x.k === 'bio' && card.status === 'approved' ? 'נשלח לאישור.' : `נשמר. הכרטיס מלא ב-${fresh.completion}%.`);
+          paintComplete(fresh);
+        };
+      });
+    }
     $('#inbox').innerHTML = (inbox.data || []).map(r => `<div class="item"><div><p style="white-space:pre-line">${esc(r.message)}</p><small class="muted">${new Date(r.created_at).toLocaleDateString('he-IL')} · ${RS[r.status]}</small></div>
       ${r.status === 'forwarded' ? `<div class="row" style="margin:0"><button class="btn btn-gold btn-sm" data-r="${r.id}" data-s="accepted">מעוניינ/ת</button><button class="btn btn-line btn-sm" data-r="${r.id}" data-s="declined">לא תודה</button></div>` : ''}</div>`).join('') || '<p class="empty">אין פניות חדשות. כל פנייה נבדקת אצלנו לפני שהיא מגיעה אליך.</p>';
     $$('#inbox [data-r]').forEach(b => b.onclick = async () => {

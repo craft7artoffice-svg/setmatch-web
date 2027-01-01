@@ -25,6 +25,9 @@ const ERR = {
   REASON_REQUIRED: 'צריך לכתוב סיבה שהמשתמש/ת יראה.',
   UNTIL_REQUIRED: 'בהחזרה עם הגבלות צריך לבחור תאריך סיום עתידי.',
   NOT_REMOVED: 'החשבון לא במצב הסרה.',
+  CARD_INCOMPLETE: 'הפעולה הזו נפתחת כשהכרטיס מלא מספיק. אפשר להשלים אותו באזור האישי.',
+  LICENSE_DOC_REQUIRED: 'צריך להעלות מסמך לרישיון.',
+  LICENSE_EXPIRY_REQUIRED: 'צריך תאריך תפוגה עתידי, כמו שמופיע ברישיון.',
   PERSONAL_DETAILS_LOCKED: 'הפרטים האישיים נעולים אחרי השליחה. לתיקון, פנו אלינו.',
   EDIT_VIA_REVISION: 'שינוי בכרטיס מאושר נשלח לאישור.',
   MINORS_REGULAR_WARDROBE_ONLY: 'בהצעה לקטינים אפשר לבחור רק לבוש רגיל.',
@@ -116,12 +119,18 @@ async function paintHeader() {
 let _ref = null;
 async function ref() {
   if (_ref) return _ref;
-  const [roles, regions, attrs] = await Promise.all([
+  const [roles, regions, attrs, lic, thr] = await Promise.all([
     sb.from('roles').select('*').eq('active', true).order('sort'),
     sb.from('regions').select('*').order('sort'),
     sb.from('attribute_defs').select('*').eq('active', true).order('sort'),
+    sb.from('license_types').select('*').eq('active', true).order('sort'),
+    sb.from('completion_thresholds').select('*'),
   ]);
-  _ref = { roles: roles.data || [], regions: regions.data || [], attrs: attrs.data || [] };
+  // driving/licenses were replaced by verified licenses (member_licenses)
+  _ref = { roles: roles.data || [], regions: regions.data || [], attrs: (attrs.data || []).filter(a => !['driving', 'licenses'].includes(a.id)), lic: lic.data || [] };
+  _ref.thr = Object.fromEntries((thr.data || []).map(t => [t.feature, t.min_pct]));
+  _ref.thrLabel = Object.fromEntries((thr.data || []).map(t => [t.feature, t.label_he]));
+  _ref.licName = Object.fromEntries(_ref.lic.map(l => [l.code, l.name_he]));
   _ref.roleName = Object.fromEntries(_ref.roles.map(r => [r.id, r.name_he]));
   _ref.roleGrp = Object.fromEntries(_ref.roles.map(r => [r.id, r.grp]));
   _ref.regionName = Object.fromEntries(_ref.regions.map(r => [r.id, r.name_he]));
@@ -220,3 +229,92 @@ const CITY_REGION = (() => {
   return out;
 })();
 const regionForCity = c => CITY_REGION[(c || '').trim().replace(/\s+/g, ' ').replace(/[״"]/g, '')] || null;
+
+// licenses: one document covers all the codes of the same group (e.g. one driving licence for B and A2)
+const LIC_DOC = { driving: 'רישיון נהיגה', boat: 'תעודת משיט', drone: 'היתר מטיס כטב"מ', pilot: 'רישיון טיס', dive: 'הסמכת צלילה' };
+const LIC_ST = { pending: 'ממתין לאישור', approved: 'מאושר', rejected: 'לא אושר', more_info: 'צריך מסמך ברור יותר' };
+const daysTo = d => d ? Math.ceil((new Date(d + 'T23:59:59') - new Date()) / 864e5) : null;
+function licState(l) {
+  if (l.status === 'approved' && daysTo(l.expires_on) < 0) return ['פג תוקף · הוסר מהכרטיס', 'exp'];
+  if (l.status === 'approved' && daysTo(l.expires_on) <= 30) return [`יפוג בעוד ${daysTo(l.expires_on)} ימים`, 'soon'];
+  return [LIC_ST[l.status] || l.status, l.status];
+}
+// read dates and class codes from a PDF in the browser only; nothing is sent anywhere
+async function readLicensePdf(file) {
+  try {
+    const pdfjs = await import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs');
+    pdfjs.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';
+    const doc = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
+    let text = '';
+    for (let i = 1; i <= Math.min(doc.numPages, 3); i++) text += ' ' + (await (await doc.getPage(i)).getTextContent()).items.map(x => x.str).join(' ');
+    const dates = [...text.matchAll(/(\d{1,2})[./](\d{1,2})[./](\d{4})/g)].map(m => `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`).filter(d => !isNaN(new Date(d)));
+    const future = dates.filter(d => daysTo(d) > 0).sort();
+    const codes = new Set([...text.toUpperCase().matchAll(/(?<![A-Z0-9+])(C\+E|A2|A1|C1|D1|D2|D3|A|B|C|D)(?![A-Z0-9+])/g)].map(m => m[1] === 'C+E' ? 'CE' : m[1]));
+    return { expires: future.length ? future[future.length - 1] : null, codes: [...codes] };
+  } catch (e) { return { expires: null, codes: [] }; }
+}
+
+// license picker + documents, used in the join wizard and in "my area"
+function licenseEditor(root, R, uid, mine, opts = {}) {
+  const S = { sel: new Set(opts.sel || mine.filter(l => l.status !== 'rejected').map(l => l.code)), files: {}, exp: {}, found: {} };
+  const byCode = Object.fromEntries(mine.map(l => [l.code, l]));
+  const groupOf = c => (R.lic.find(l => l.code === c) || {}).doc_group;
+  const grps = [...new Set(R.lic.map(l => l.grp))];
+  const paint = () => {
+    const docs = [...new Set([...S.sel].map(groupOf))].filter(Boolean);
+    root.innerHTML = `<p class="jn-tip" style="background:var(--teal-12)">לכל רישיון מעלים מסמך ותאריך תפוגה. הרישיון מופיע בכרטיס רק אחרי שהצוות אישר אותו, והמסמך נמחק אחרי האישור. ברישיון נהיגה הכי קל להוריד "עותק רישיון נהיגה" מהאזור האישי באתר משרד התחבורה: האתר ינסה לקרוא ממנו את הדרגות ואת התוקף, בתוך הדפדפן שלך בלבד.</p>
+      ${grps.map(g => `<fieldset class="fld"><legend style="color:#6b6a6a;font-size:15px">${esc(g)}</legend><div class="chips">${R.lic.filter(l => l.grp === g).map(l => `<label class="chip lic-chip"><input type="checkbox" name="lic" value="${l.code}"${S.sel.has(l.code) ? ' checked' : ''}><span><b>${esc(l.name_he)}</b>&nbsp;<small>${esc(l.descr)}</small></span></label>`).join('')}</div></fieldset>`).join('')}
+      ${docs.length ? `<div class="lic-rows"><strong>המסמכים שלך</strong>${docs.map(g => {
+        const codes = [...S.sel].filter(c => groupOf(c) === g), ex = codes.map(c => byCode[c]).filter(Boolean);
+        const st = ex.length ? licState(ex[0]) : ['חסר מסמך', 'missing'];
+        const expVal = S.exp[g] || (ex[0] && ex[0].expires_on) || '';
+        return `<div class="lic-row" data-g="${g}"><div><strong>${LIC_DOC[g]}</strong><small>${codes.map(c => esc(R.licName[c])).join(', ')}</small></div>
+          <label class="lic-file${S.files[g] ? ' has' : ''}"><input type="file" accept="application/pdf,image/jpeg,image/png" data-file="${g}"><span>${S.files[g] ? '✓ ' + esc(S.files[g].name.slice(0, 22)) : ex.length ? '↑ החלפת מסמך' : '↑ העלאת מסמך'}</span></label>
+          <label class="lic-exp">תוקף עד<input type="date" data-exp="${g}" value="${esc(expVal)}" min="${new Date().toLocaleDateString('en-CA')}"></label>
+          <span class="lic-st" data-s="${S.files[g] ? 'new' : st[1]}">${S.files[g] ? 'יישלח לאישור' : st[0]}</span>
+          ${S.found[g] ? `<small class="lic-found">${esc(S.found[g])}</small>` : ''}${ex[0]?.note ? `<small class="lic-found">הערת הצוות: ${esc(ex[0].note)}</small>` : ''}</div>`;
+      }).join('')}</div>` : ''}`;
+    $$('input[name=lic]', root).forEach(i => i.onchange = () => { i.checked ? S.sel.add(i.value) : S.sel.delete(i.value); paint(); });
+    $$('[data-exp]', root).forEach(i => i.oninput = () => (S.exp[i.dataset.exp] = i.value));
+    $$('[data-file]', root).forEach(i => i.onchange = async () => {
+      const g = i.dataset.file, f = i.files[0]; if (!f) return;
+      if (f.size > 10 * 1024 * 1024) return toast('קובץ גדול מ-10MB.', 'err');
+      S.files[g] = f; paint();
+      if (f.type === 'application/pdf') {
+        const r = await readLicensePdf(f), codes = r.codes.filter(c => groupOf(c) === g);
+        if (r.expires && !S.exp[g]) S.exp[g] = r.expires;
+        codes.forEach(c => S.sel.add(c));
+        S.found[g] = r.expires || codes.length ? `זוהה מהמסמך: ${[codes.map(c => R.licName[c]).join(', '), r.expires ? 'תוקף ' + new Date(r.expires).toLocaleDateString('he-IL') : ''].filter(Boolean).join(' · ')}. בדקו שזה נכון.` : 'לא הצלחנו לקרוא את המסמך. אפשר לסמן ולמלא ידנית.';
+        paint();
+      }
+    });
+  };
+  paint();
+  return {
+    sel: () => [...S.sel],
+    dirty: () => Object.keys(S.files).length > 0 || [...S.sel].some(c => !byCode[c] || byCode[c].status === 'rejected') || mine.some(l => !S.sel.has(l.code)),
+    async save() {
+      const docs = [...new Set([...S.sel].map(groupOf))].filter(Boolean);
+      for (const g of docs) {
+        const codes = [...S.sel].filter(c => groupOf(c) === g);
+        const needNew = codes.some(c => !byCode[c] || ['rejected', 'more_info'].includes(byCode[c].status));
+        if (!S.files[g] && needNew) return `חסר מסמך ל${LIC_DOC[g]}. אפשר להעלות, או להוריד את הסימון.`;
+        if (S.files[g] && !(S.exp[g] || (byCode[codes[0]] || {}).expires_on)) return `חסר תאריך תפוגה ל${LIC_DOC[g]}.`;
+      }
+      const gone = mine.filter(l => !S.sel.has(l.code)).map(l => l.id);
+      if (gone.length) { const { error } = await sb.from('member_licenses').delete().in('id', gone); if (error) return errText(error); }
+      for (const g of docs) {
+        const f = S.files[g]; if (!f) continue;
+        const codes = [...S.sel].filter(c => groupOf(c) === g), expires = S.exp[g] || (byCode[codes[0]] || {}).expires_on;
+        const ext = (f.name.split('.').pop() || 'pdf').toLowerCase().replace(/[^a-z0-9]/g, '');
+        const path = `${uid}/lic-${g}-${Date.now()}.${ext}`;
+        const { error: ue } = await sb.storage.from('verification').upload(path, f, { contentType: f.type });
+        if (ue) return 'העלאת המסמך נכשלה. נסו שוב.';
+        const { error } = await sb.from('member_licenses').upsert(codes.map(code => ({ owner: uid, code, expires_on: expires, doc_path: path })), { onConflict: 'owner,code' });
+        if (error) return errText(error);
+        delete S.files[g];
+      }
+      return null;
+    },
+  };
+}

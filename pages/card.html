@@ -53,13 +53,23 @@ dialog::backdrop{background:rgb(47 46 46/.6)}
         <h1 style="font-size:clamp(30px,4vw,42px);font-weight:800">${esc(c.first_name)}</h1>
         <p class="muted">${esc(R.regionName[c.region] || '')}${!c.is_minor && c.age_band ? ' · גיל ' + esc(c.age_band) : ''}</p>
         ${c.bio ? `<p style="margin-top:12px;white-space:pre-line">${esc(c.bio)}</p>` : ''}
+        <div id="lics"></div>
         <dl class="attrs">${rows.map(([k, v]) => `<div><dt>${esc(defs[k].name_he)}</dt><dd>${esc(fmtAttr(defs[k], v))}</dd></div>`).join('')}</dl>
         <div class="row">${own ? '<a class="btn btn-gold" href="/me">עריכת הכרטיס שלי</a>' :
           `<button class="btn btn-gold" id="req" type="button">פנייה דרך SetMatch</button><button class="btn btn-line btn-sm" id="rep" type="button">דיווח</button>`}</div>
         ${!own && M.acc?.verification !== 'approved' ? '<p class="hint" style="margin-top:8px">פנייה אפשרית אחרי שהחשבון שלך אושר.</p>' : ''}
+        <p class="hint" id="lockmsg" style="margin-top:8px" hidden></p>
         ${c.is_minor && !own ? '<p class="hint" style="margin-top:8px">פנייה לקטינ/ה נבדקת אצלנו ומגיעה להורה.</p>' : ''}
       </div></div>
       <div class="gal" id="gal"></div>`;
+    const { data: lics } = await sb.rpc('card_licenses', { p_owner: c.owner });
+    if ((lics || []).length) $('#lics').innerHTML = `<div class="chips" style="margin-top:12px" aria-label="רישיונות מאומתים">${lics.map(l => `<span class="tag" style="--c:var(--teal-12)">✓ ${esc(l.name_he)}</span>`).join('')}</div><small class="hint">רישיונות שנבדקו מול מסמך ובתוקף</small>`;
+    let canContact = true;
+    if (!own && M.acc?.verification === 'approved' && !M.admin) {
+      const { data: ok } = await sb.rpc('meets_threshold', { p_feature: 'contact' });
+      canContact = !!ok;
+      if (!canContact) { $('#lockmsg').hidden = false; $('#lockmsg').innerHTML = `🔒 שליחת פנייה נפתחת כשהכרטיס שלך מלא ב-${(R.thr && R.thr.contact) || 80}%. <a href="/me">להשלמת הכרטיס</a>`; }
+    }
     const av = await mediaUrl(c.avatar_path);
     $('#av').innerHTML = av ? `<img src="${av}" alt="${esc(c.first_name)}">` : '';
     const urls = await Promise.all((c.media || []).map(mediaUrl));
@@ -67,6 +77,7 @@ dialog::backdrop{background:rgb(47 46 46/.6)}
     if (own) return;
     $('#req').onclick = () => {
       if (M.acc?.verification !== 'approved') return toast('פנייה אפשרית אחרי שהחשבון שלך אושר.', 'err');
+      if (!canContact) return toast(ERR.CARD_INCOMPLETE, 'err');
       $('#rq-e').textContent = ''; $('#dlg-req').showModal();
     };
     $('#rq').addEventListener('submit', async e => {

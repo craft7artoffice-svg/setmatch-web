@@ -46,7 +46,7 @@
 </div>
 <script>
 {
-  let M, R, P, CARD, PRIV, AG, step = 1, GRP = { talent: true, pro: false };
+  let M, R, P, CARD, PRIV, AG, MYLIC = [], step = 1, GRP = { talent: true, pro: false };
   const view = $('#view');
   const LAB_P = ['פרטים ואימות', 'פרטים מקצועיים', 'תמונות וסרטון'];
   const LAB_A = ['פרטי הנציג/ה ואימות', 'פרטי הסוכנות'];
@@ -86,6 +86,7 @@
       sb.from('agencies').select('*').eq('rep', M.uid).maybeSingle(),
     ]);
     P = p.data || {}; CARD = c.data; PRIV = cp.data; AG = ag.data;
+    MYLIC = (await sb.from('member_licenses').select('*').eq('owner', M.uid)).data || [];
     loadGroups();
   }
   function go(i) { step = Math.max(1, i); paintSteps(); [null, s1, isAgency() ? sAgency : s2, isAgency() ? sSubmit : s3, sSubmit][step](); scrollTo({ top: 0 }); }
@@ -274,6 +275,7 @@
   function s2() {
     const minor = M.acc.is_minor, cur = CARD || {}, priv = (PRIV && PRIV.attrs) || {};
     const DKEY = 'sm_s2_' + M.uid;
+    let LED = null;
     let draft = {}; try { draft = JSON.parse(localStorage.getItem(DKEY) || '{}'); } catch (e) {}
     const st = {
       ch: 0,
@@ -298,6 +300,7 @@
       const looks = reqOf(['מראה', 'מידות']);
       if (looks.length) list.push({ k: 'looks', l: 'מראה ומידות', t: 'מראה ומידות', lead: 'לחיצה אחת לכל שאלה. מידות מדויקות נוספות אפשר להוסיף אחר כך באזור האישי.', attrs: looks, need: 'חובה' });
       list.push({ k: 'work', l: 'עבודה', t: 'איך את/ה עובד/ת', lead: 'ניסיון, סוגי עבודה ושפות.', attrs: reqOf(['מקצועי', 'שפה']), need: 'חובה' });
+      list.push({ k: 'lic', l: 'רישיונות', t: 'רישיונות והסמכות', lead: 'רק אם יש. למשל נהיגה, שיט, רחפן או צלילה. משרות שדורשות רישיון יגיעו רק למי שהרישיון שלו אושר.', need: 'רשות' });
       list.push({ k: 'bio', l: 'קצת עליי', t: 'קצת עליי', lead: 'כמה משפטים בגוף ראשון. מלהקים קוראים את זה אחרי התמונות.', need: 'רשות' });
       return list;
     };
@@ -333,6 +336,8 @@
         body = `<fieldset class="fld"><legend>טאלנט: מול המצלמה ועל הבמה</legend><div class="chips">${roles.filter(r => r.grp === 'talent').map(r => `<label class="chip" data-g="talent"><input type="checkbox" name="role" value="${r.id}"${st.roles.includes(r.id) ? ' checked' : ''}><span>${esc(r.name_he)}</span></label>`).join('')}</div></fieldset>
           ${minor ? '<p class="hint">מתחת לגיל 18 אפשר להירשם כטאלנט בלבד.</p>' : `<fieldset class="fld"><legend>בעל/ת מקצוע: מאחורי המצלמה</legend><div class="chips">${roles.filter(r => r.grp === 'pro').map(r => `<label class="chip" data-g="pro"><input type="checkbox" name="role" value="${r.id}"${st.roles.includes(r.id) ? ' checked' : ''}><span>${esc(r.name_he)}</span></label>`).join('')}</div></fieldset>`}
           <p class="hint">אפשר לבחור כמה. תמיד אפשר להוסיף אחר כך.</p>`;
+      } else if (c.k === 'lic') {
+        body = '<div id="licbox" class="jn-chbody"></div>';
       } else if (c.k === 'bio') {
         const l = later();
         body = `<div class="fld"><label for="bio">קצת עליי <small>(רשות)</small></label><textarea id="bio" rows="5" maxlength="800" placeholder="2–3 משפטים: מה את/ה אוהב/ת לעשות, ניסיון בולט, מה מייחד אותך">${esc(st.bio)}</textarea></div>
@@ -359,16 +364,22 @@
             <span>${opt && !last ? '<button type="button" class="jn-skip" id="sk">דילוג, אשלים אחר כך</button>' : ''}<button class="jn-cta chunky" type="submit" id="n">${last ? 'המשך לשלב 3: תמונות' : 'הבא: ' + CH[st.ch + 1].l}</button></span></div>
         </form></main>
         <aside class="jn-side"><div class="jn-pc" id="pcard"></div><div class="jn-meter" id="pmeter"></div><p class="jn-note" style="text-align:center">כך ייראה הכרטיס במאגר · מתעדכן תוך כדי מילוי</p></aside></div>`;
+      if (c.k === 'lic') LED = licenseEditor($('#licbox'), R, M.uid, MYLIC, { sel: LED ? LED.sel() : undefined });
       capture(); paintCard();
       $('#chbody').addEventListener('change', () => { const had = chapters().length; capture(); paintCard(); if (c.k === 'roles' && chapters().length !== had) { paint(); } });
       $('#chbody').addEventListener('input', () => { capture(); paintCard(); });
       $$('[data-ch]').forEach(x => x.onclick = () => { capture(); const i = +x.dataset.ch; if (i > st.ch && !check(true)) return; st.ch = i; paint(); scrollTo({ top: 0 }); });
       $('#b').onclick = () => { capture(); if (st.ch) { st.ch--; paint(); scrollTo({ top: 0 }); } else go(1); };
       $('#back1')?.addEventListener('click', e => { e.preventDefault(); go(1); });
-      $('#sk')?.addEventListener('click', () => { capture(); st.ch++; paint(); scrollTo({ top: 0 }); });
+      $('#sk')?.addEventListener('click', () => { capture(); LED = null; st.ch++; paint(); scrollTo({ top: 0 }); });
       $('#f').addEventListener('submit', async e => {
         e.preventDefault(); capture();
         if (!check()) return;
+        if (c.k === 'lic' && LED) {
+          $('#n').disabled = true; const err = await LED.save(); $('#n').disabled = false;
+          if (err) return ($('#e').textContent = err);
+          MYLIC = (await sb.from('member_licenses').select('*').eq('owner', M.uid)).data || []; LED = null;
+        }
         if (!last) { st.ch++; paint(); scrollTo({ top: 0 }); return; }
         await saveAll();
       });

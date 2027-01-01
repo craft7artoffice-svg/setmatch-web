@@ -37,6 +37,10 @@
     }
     if (mine) { act.innerHTML = `<span class="tag" style="--c:var(--teal-12)">הגשת מועמדות ✓</span>`; return; }
     if (M.acc?.verification !== 'approved') { act.innerHTML = '<p class="hint">הגשת מועמדות אפשרית אחרי שהחשבון שלך אושר.</p>'; return; }
+    if (!M.admin) {
+      const { data: ok } = await sb.rpc('meets_threshold', { p_feature: 'apply' });
+      if (!ok) { const Rf = await ref(); act.innerHTML = `<p class="hint">🔒 הגשת מועמדות נפתחת כשהכרטיס שלך מלא ב-${(Rf.thr && Rf.thr.apply) || 80}%. <a href="/me">להשלמת הכרטיס</a></p>`; return; }
+    }
     act.innerHTML = `<div class="fld" style="flex:1;min-width:240px"><label for="note">כמה מילים למפרסמ/ת <small>(רשות)</small></label><textarea id="note" maxlength="600"></textarea></div>
       <label class="check" style="flex-basis:100%"><input type="checkbox" id="hon"> כל הניסיון והפרטים שסימנתי בכרטיס נכונים.</label>
       <button class="btn btn-gold" id="apply">הגשת מועמדות</button><p class="err" id="e" role="alert"></p>`;

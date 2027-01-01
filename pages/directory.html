@@ -75,8 +75,13 @@
     }
     return true;
   };
+  // cards below the search threshold appear only at the end of the directory, never in filtered results
+  const filtering = () => !!($('#q-role').value || $('#q-reg').value || $('#q-today').checked ||
+    $$('[data-f]').some(el => el.dataset.t === 'range' ? $$('input', el).some(i => i.value !== '') : $('select', el).value));
   const render = async () => {
-    const list = ALL.filter(match);
+    const min = (R.thr && R.thr.search) || 80, f = filtering();
+    const full = ALL.filter(c => (c.completion || 0) >= min), part = ALL.filter(c => (c.completion || 0) < min).sort((a, b) => a.created_at.localeCompare(b.created_at));
+    const list = f ? full.filter(match) : [...full.filter(match), ...part.filter(match)];
     $('#count').textContent = list.length ? `${list.length} כרטיסים` : '';
     $('#grid').innerHTML = list.length ? list.map(c => {
       const g = grpOf(c.roles, R), col = g === 'pro' ? 'var(--teal)' : g === 'both' ? 'var(--gold)' : 'var(--gold)';
@@ -94,7 +99,7 @@
   (async () => {
     await requireLogin(); R = await ref();
     $('#q-reg').innerHTML += R.regions.map(r => `<option value="${r.id}">${esc(r.name_he)}</option>`).join('');
-    const { data } = await sb.from('cards').select('id,first_name,roles,region,attrs,avatar_path,is_minor,age_band,available_today').eq('status', 'approved').limit(1000);
+    const { data } = await sb.from('cards').select('id,first_name,roles,region,attrs,avatar_path,is_minor,age_band,available_today,completion,created_at').eq('status', 'approved').order('approved_at', { ascending: false }).limit(1000);
     ALL = data || [];
     paintFilters(); render();
     $$('.seg button').forEach(b => b.addEventListener('click', () => {
