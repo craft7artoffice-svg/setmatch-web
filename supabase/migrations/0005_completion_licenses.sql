@@ -264,3 +264,7 @@ begin
 end $$;
 revoke all on function public.admin_review_license_doc(text, text, text[], date, text) from public, anon;
 grant execute on function public.admin_review_license_doc(text, text, text[], date, text) to authenticated;
+
+-- license upload requires the user's declaration (recorded per upload)
+alter table public.member_licenses add column if not exists declared_at timestamptz;
+-- guard_member_licenses additionally raises LICENSE_DECLARATION_REQUIRED when declared_at is missing or older than an hour

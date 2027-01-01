@@ -26,6 +26,7 @@ const ERR = {
   UNTIL_REQUIRED: 'בהחזרה עם הגבלות צריך לבחור תאריך סיום עתידי.',
   NOT_REMOVED: 'החשבון לא במצב הסרה.',
   CARD_INCOMPLETE: 'הפעולה הזו נפתחת כשהכרטיס מלא מספיק. אפשר להשלים אותו באזור האישי.',
+  LICENSE_DECLARATION_REQUIRED: 'צריך לסמן את ההצהרה על הרישיון.',
   LICENSE_DOC_REQUIRED: 'צריך להעלות מסמך לרישיון.',
   LICENSE_EXPIRY_REQUIRED: 'צריך תאריך תפוגה עתידי, כמו שמופיע ברישיון.',
   PERSONAL_DETAILS_LOCKED: 'הפרטים האישיים נעולים אחרי השליחה. לתיקון, פנו אלינו.',
@@ -273,7 +274,9 @@ function licenseEditor(root, R, uid, mine, opts = {}) {
           <label class="lic-exp">תוקף עד<input type="date" data-exp="${g}" value="${esc(expVal)}" min="${new Date().toLocaleDateString('en-CA')}"></label>
           <span class="lic-st" data-s="${S.files[g] ? 'new' : st[1]}">${S.files[g] ? 'יישלח לאישור' : st[0]}</span>
           ${S.found[g] ? `<small class="lic-found">${esc(S.found[g])}</small>` : ''}${ex[0]?.note ? `<small class="lic-found">הערת הצוות: ${esc(ex[0].note)}</small>` : ''}</div>`;
-      }).join('')}</div>` : ''}`;
+      }).join('')}
+      <label class="check lic-decl"><input type="checkbox" data-decl${S.decl ? ' checked' : ''}> אני מצהיר/ה שהמסמך אמיתי, שייך לי ובתוקף. אעדכן מיד אם הרישיון יישלל, יוגבל או יפוג. ידוע לי שהאחריות לנכונות הפרטים היא שלי בלבד, ושייתכן שיבקשו ממני להציג את הרישיון הפיזי.</label></div>` : ''}`;
+    $('[data-decl]', root)?.addEventListener('change', e => (S.decl = e.target.checked));
     $$('input[name=lic]', root).forEach(i => i.onchange = () => { i.checked ? S.sel.add(i.value) : S.sel.delete(i.value); paint(); });
     $$('[data-exp]', root).forEach(i => i.oninput = () => (S.exp[i.dataset.exp] = i.value));
     $$('[data-file]', root).forEach(i => i.onchange = async () => {
@@ -301,6 +304,7 @@ function licenseEditor(root, R, uid, mine, opts = {}) {
         if (!S.files[g] && needNew) return `חסר מסמך ל${LIC_DOC[g]}. אפשר להעלות, או להוריד את הסימון.`;
         if (S.files[g] && !(S.exp[g] || (byCode[codes[0]] || {}).expires_on)) return `חסר תאריך תפוגה ל${LIC_DOC[g]}.`;
       }
+      if (Object.keys(S.files).length && !S.decl) return 'צריך לסמן את ההצהרה על הרישיון לפני השליחה.';
       const gone = mine.filter(l => !S.sel.has(l.code)).map(l => l.id);
       if (gone.length) { const { error } = await sb.from('member_licenses').delete().in('id', gone); if (error) return errText(error); }
       for (const g of docs) {
@@ -310,7 +314,7 @@ function licenseEditor(root, R, uid, mine, opts = {}) {
         const path = `${uid}/lic-${g}-${Date.now()}.${ext}`;
         const { error: ue } = await sb.storage.from('verification').upload(path, f, { contentType: f.type });
         if (ue) return 'העלאת המסמך נכשלה. נסו שוב.';
-        const { error } = await sb.from('member_licenses').upsert(codes.map(code => ({ owner: uid, code, expires_on: expires, doc_path: path })), { onConflict: 'owner,code' });
+        const { error } = await sb.from('member_licenses').upsert(codes.map(code => ({ owner: uid, code, expires_on: expires, doc_path: path, declared_at: new Date().toISOString() })), { onConflict: 'owner,code' });
         if (error) return errText(error);
         delete S.files[g];
       }

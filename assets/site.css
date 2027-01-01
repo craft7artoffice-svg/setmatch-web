@@ -289,3 +289,5 @@ html:has(.jn-kicker[data-k=agency]) .jn-cta{background:var(--gold)}
 .cc-w{padding:2px 8px;border-radius:999px;background:var(--gold-12);font-size:12px;font-weight:800}
 .cc-form{flex-basis:100%;border-top:1px solid var(--gray-30);padding-top:14px}
 @media (max-width:640px){.cc-miles{grid-template-columns:1fr}}
+.lic-decl{margin-top:6px;padding:12px 14px;border-radius:12px;background:var(--gray-15);font-size:14px;line-height:1.6;align-items:flex-start}
+.lic-note{margin:10px 0 0;padding:12px 14px;border-radius:12px;background:var(--teal-12);font-size:14px;line-height:1.6;max-width:640px}

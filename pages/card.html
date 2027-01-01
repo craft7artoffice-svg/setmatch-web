@@ -63,7 +63,7 @@ dialog::backdrop{background:rgb(47 46 46/.6)}
       </div></div>
       <div class="gal" id="gal"></div>`;
     const { data: lics } = await sb.rpc('card_licenses', { p_owner: c.owner });
-    if ((lics || []).length) $('#lics').innerHTML = `<div class="chips" style="margin-top:12px" aria-label="רישיונות מאומתים">${lics.map(l => `<span class="tag" style="--c:var(--teal-12)">✓ ${esc(l.name_he)}</span>`).join('')}</div><small class="hint">רישיונות שנבדקו מול מסמך ובתוקף</small>`;
+    if ((lics || []).length) $('#lics').innerHTML = `<div class="chips" style="margin-top:12px" aria-label="רישיונות מאומתים">${lics.map(l => `<span class="tag" style="--c:var(--teal-12)">✓ ${esc(l.name_he)}</span>`).join('')}</div><p class="lic-note"><strong>✓ רישיונות שנבדקו מול מסמך ובתוקף.</strong> הבדיקה שלנו היא בדיקה של המסמך שהועלה בלבד, ואינה מחליפה את הבדיקה שלכם. האחריות לנכונות הפרטים היא של בעל/ת הכרטיס. לפני עבודה שדורשת רישיון, מומלץ לבקש לראות את הרישיון הפיזי בתוקף.</p>`;
     let canContact = true;
     if (!own && M.acc?.verification === 'approved' && !M.admin) {
       const { data: ok } = await sb.rpc('meets_threshold', { p_feature: 'contact' });
