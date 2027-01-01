@@ -4,6 +4,7 @@
 --gold-12:rgb(218 165 32/.12);--teal-12:rgb(26 177 171/.12);--gray-15:rgb(181 181 181/.15);--white-5:rgb(255 255 255/.05);--gray-30:rgb(181 181 181/.3);
 --wrap:980px;--gut:20px;--r:16px}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--white);color:var(--dark);font:16px/1.6 Heebo,"Segoe UI",Arial,sans-serif;overflow-x:clip}
 h1,h2,h3,p{margin:0}
 a{color:inherit}

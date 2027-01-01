@@ -23,6 +23,9 @@ const ERR = {
   MINORS_REGULAR_WARDROBE_ONLY: 'בהצעה לקטינים אפשר לבחור רק לבוש רגיל.',
   AGENCY_SUBSCRIPTION_REQUIRED: 'פרסום הצעות לסוכנות דורש מנוי פעיל.',
   HANDSHAKE_NEEDS_ACCEPTED_CONTACT: 'לחיצת יד נפתחת רק אחרי פנייה שאושרה או מועמדות שנבחרה.',
+  FULL_NAME_HEBREW: 'את השם המלא כותבים בעברית, בדיוק כמו בתעודת הזהות.',
+  FULL_NAME_TWO_WORDS: 'צריך שם פרטי ושם משפחה, כמו בתעודת הזהות.',
+  FIRST_NAME_MISMATCH: 'השם הפרטי בכרטיס חייב להיות השם הפרטי שבתעודת הזהות.',
   NOT_ALLOWED: 'הפעולה לא מותרת.',
   'duplicate key value violates unique constraint "accounts_private_id_number_key"': 'מספר תעודת הזהות כבר רשום באתר.',
 };

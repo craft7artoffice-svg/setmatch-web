@@ -40,7 +40,10 @@
 .filters{position:sticky;top:90px;display:grid;gap:14px}
 .seg{display:flex;border:1.5px solid var(--dark);border-radius:999px;overflow:hidden}
 .seg button{flex:1;min-height:42px;border:0;background:var(--white);font:inherit;font-weight:700;cursor:pointer}
-.seg button[aria-pressed=true]{background:var(--dark);color:var(--white)}
+.seg{--segc:var(--dark);border-color:var(--segc)}
+.seg button[aria-pressed=true]{background:var(--segc);color:var(--white)}
+.seg[data-g=talent]{--segc:var(--gold)}.seg[data-g=pro]{--segc:var(--teal)}
+.seg[data-g=talent] button[aria-pressed=true],.seg[data-g=pro] button[aria-pressed=true]{color:var(--dark)}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
 .pcard{display:flex;flex-direction:column;border:2px solid var(--c);border-radius:var(--r);overflow:hidden;text-decoration:none;background:var(--white);box-shadow:0 4px 14px rgb(47 46 46/.08)}
 .pcard:hover{transform:translateY(-2px)}
@@ -129,7 +132,7 @@
     ALL = data || [];
     paintFilters(); render();
     $$('.seg button').forEach(b => b.addEventListener('click', () => {
-      G = b.dataset.g; $$('.seg button').forEach(x => x.setAttribute('aria-pressed', x === b)); paintFilters(); render();
+      G = b.dataset.g; $('.seg').dataset.g = G; $$('.seg button').forEach(x => x.setAttribute('aria-pressed', x === b)); paintFilters(); render();
     }));
     ['#q-role', '#q-reg', '#q-today'].forEach(s => $(s).addEventListener('input', render));
     $('#clear').onclick = () => { $$('.filters select').forEach(s => (s.value = '')); $$('.filters input').forEach(i => (i.type === 'checkbox' ? (i.checked = false) : (i.value = ''))); render(); };
