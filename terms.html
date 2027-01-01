@@ -200,7 +200,7 @@
 {
   const Q = q => [...document.querySelectorAll(q)], secs = Q('.sec');
   const openHash = () => { const d = location.hash && document.getElementById(location.hash.slice(1)); if (d && d.tagName === 'DETAILS') { d.open = true; d.scrollIntoView({ block: 'start' }); } };
-  Q('  document.getElementById('openAll').onclick = () => secs.forEach(d => (d.open = true));
+  document.getElementById('openAll').onclick = () => secs.forEach(d => (d.open = true));
   document.getElementById('closeAll').onclick = () => secs.forEach(d => (d.open = false));
   addEventListener('hashchange', openHash); openHash();
 }
