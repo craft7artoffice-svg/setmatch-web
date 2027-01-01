@@ -93,23 +93,25 @@
 
   // step 1: personal details + identity documents
   function s1() {
-    const fb = P.filled_by || 'self';
+    const fb = P.filled_by === 'guardian' ? 'guardian' : 'parent';
     view.innerHTML = `<form class="panel" id="f" novalidate><h2>פרטים אישיים ואימות זהות</h2>
       <p class="sub">🔒 הפרטים האלה פרטיים: רק את/ה והצוות רואים אותם. הם לא מופיעים בכרטיס.</p>
-      ${isAgency() ? '' : `<fieldset class="fld full" style="margin-bottom:14px"><legend>מי ממלא/ת את ההרשמה?</legend><div class="chips">
-        ${[['self', 'אני, מגיל 18'], ['parent', 'הורה של קטינ/ה'], ['guardian', 'אפוטרופוס/ית של קטינ/ה']].map(([v, l]) => `<label class="chip"><input type="radio" name="fb" value="${v}"${fb === v ? ' checked' : ''}><span>${l}</span></label>`).join('')}
+      <div class="grid">
+        <div class="fld"><label for="bd">תאריך לידה <span class="who"></span></label><input id="bd" type="date" value="${esc(P.birth_date)}" required><small class="hint">מתחת לגיל 18 ההרשמה נעשית על ידי הורה או אפוטרופוס/ית.</small></div>
+      </div>
+      ${isAgency() ? '' : `<fieldset class="fld full minor-only" style="margin:14px 0"><legend>מי ממלא/ת את ההרשמה של הקטינ/ה?</legend><div class="chips">
+        ${[['parent', 'אני ההורה'], ['guardian', 'אני אפוטרופוס/ית']].map(([v, l]) => `<label class="chip"><input type="radio" name="fb" value="${v}"${fb === v ? ' checked' : ''}><span>${l}</span></label>`).join('')}
       </div></fieldset>`}
       <div class="grid">
         <div class="fld"><label for="fn">שם פרטי <span class="who"></span></label><input id="fn" type="text" autocomplete="given-name" lang="he" value="${esc(P.first_name)}" required><small class="hint">בעברית, בדיוק כמו בתעודת הזהות. זה השם שיוצג בכרטיס.</small></div>
         <div class="fld"><label for="ln">שם משפחה <span class="who"></span></label><input id="ln" type="text" autocomplete="family-name" lang="he" value="${esc(P.last_name)}" required><small class="hint">בעברית, כמו בתעודת הזהות. לא מוצג בכרטיס.</small></div>
-        <div class="fld"><label for="bd">תאריך לידה <span class="who"></span></label><input id="bd" type="date" value="${esc(P.birth_date)}" required></div>
         <div class="fld"><label for="idn">מספר תעודת זהות <span class="who"></span></label><input id="idn" type="text" inputmode="numeric" maxlength="9" value="${esc(P.id_number)}" required></div>
         <div class="fld"><label for="city">יישוב מגורים</label><input id="city" type="text" value="${esc(P.home_city)}" required><small class="hint">פרטי. בכרטיס מוצג רק האזור.</small></div>
-        <div class="fld self-only"><label for="ph">טלפון</label><input id="ph" type="tel" autocomplete="tel" value="${esc(P.phone)}" required></div>
+        <div class="fld self-only"><label for="ph">טלפון</label><input id="ph" type="tel" autocomplete="tel" value="${esc(P.phone)}" required><small class="hint">פרטי. לא מוצג לאף אחד.</small></div>
       </div>
-      <div class="grid guardian-only" style="margin-top:14px">
-        <div class="fld"><label for="gn">שם ההורה / האפוטרופוס/ית</label><input id="gn" type="text" value="${esc(P.guardian_name)}"></div>
-        <div class="fld"><label for="gid">ת"ז של ההורה / האפוטרופוס/ית</label><input id="gid" type="text" inputmode="numeric" maxlength="9" value="${esc(P.guardian_id_number)}"></div>
+      <div class="grid minor-only" style="margin-top:14px">
+        <div class="fld"><label for="gn">שם מלא של ההורה / האפוטרופוס/ית</label><input id="gn" type="text" lang="he" value="${esc(P.guardian_name)}"><small class="hint">בעברית, כמו בתעודה של ההורה.</small></div>
+        <div class="fld"><label for="gid">ת"ז של ההורה / האפוטרופוס/ית</label><input id="gid" type="text" inputmode="numeric" maxlength="9" value="${esc(P.guardian_id_number)}"><small class="hint">נבדק מול צילום התעודה והספח.</small></div>
         <div class="fld"><label for="gph">טלפון של ההורה / האפוטרופוס/ית</label><input id="gph" type="tel" value="${esc(P.guardian_phone)}"></div>
       </div>
       <h2 style="margin-top:24px">מסמכי אימות</h2>
@@ -127,21 +129,23 @@
       </div>
       <p class="err" id="e" role="alert"></p>
       <div class="row"><button class="btn btn-line" type="button" id="b">חזרה</button><button class="btn btn-gold" type="submit" id="n">שמירה והמשך</button></div></form>`;
+    const isMinorDate = d => { if (!d) return false; const b = new Date(d + 'T00:00:00'), t = new Date(); let a = t.getFullYear() - b.getFullYear(); if (t.getMonth() < b.getMonth() || (t.getMonth() === b.getMonth() && t.getDate() < b.getDate())) a--; return a < 18; };
+    const who = () => (isAgency() || !isMinorDate($('#bd').value)) ? 'self' : ($('input[name=fb]:checked')?.value || 'parent');
     const paint = () => {
-      const v = $('input[name=fb]:checked')?.value || 'self', minor = v !== 'self';
+      const v = who(), minor = v !== 'self';
       $$('.who').forEach(w => (w.textContent = minor ? '(של הקטינ/ה)' : ''));
-      $$('.guardian-only').forEach(x => (x.hidden = !minor));
+      $$('.minor-only').forEach(x => (x.hidden = !minor));
       $$('.self-only').forEach(x => (x.hidden = minor));
       $$('.guardian-doc').forEach(x => (x.hidden = v !== 'guardian'));
       $('#docsub').textContent = minor ? 'מסמכי ההורה או האפוטרופוס/ית, לא של הקטינ/ה.' : 'שני צילומים ברורים.';
       $('#d1l').textContent = minor ? 'צילום ת"ז של ההורה כולל ספח' : 'צילום ברור של תעודת הזהות';
       $('#d2l').textContent = minor ? 'סלפי של ההורה עם הת"ז ליד הפנים' : 'סלפי עם תעודת הזהות ליד הפנים';
     };
-    $$('input[name=fb]').forEach(r => r.addEventListener('change', paint)); paint();
+    $$('input[name=fb]').forEach(r => r.addEventListener('change', paint)); $('#bd').addEventListener('input', paint); $('#bd').addEventListener('change', paint); paint();
     $('#b').onclick = () => go(0);
     $('#f').addEventListener('submit', async e => {
       e.preventDefault(); const E = $('#e'); E.textContent = '';
-      const fbv = $('input[name=fb]:checked')?.value || 'self', minor = fbv !== 'self';
+      const fbv = who(), minor = fbv !== 'self';
       const row = {
         filled_by: fbv, first_name: $('#fn').value.trim(), last_name: $('#ln').value.trim(), birth_date: $('#bd').value || null, id_number: $('#idn').value.trim() || null,
         home_city: $('#city').value.trim(), phone: minor ? null : $('#ph').value.trim(),
@@ -176,19 +180,13 @@
   }
 
   // step 2: professional details (personal accounts) -> card + private attributes
-  function firstOpts(cur) {
-    const w = (P.full_name || '').trim().split(/\s+/).filter(Boolean), opts = [];
-    for (let i = 1; i < w.length; i++) opts.push(w.slice(0, i).join(' '));
-    if (!opts.length && w.length) opts.push(w[0]);
-    return opts.map(o => `<option${o === cur ? ' selected' : ''}>${esc(o)}</option>`).join('');
-  }
   function s2() {
     const minor = M.acc.is_minor, cur = CARD || {}, priv = (PRIV && PRIV.attrs) || {};
     const roles = R.roles.filter(r => !minor || r.grp === 'talent');
     view.innerHTML = `<form class="panel" id="f" novalidate><h2>פרטים מקצועיים</h2>
       <p class="sub">מה שתמלאו כאן בונה את הכרטיס ואת ההתאמות. מאפיין עם 🔒 משמש להתאמה בלבד ולא מוצג לאף אחד.</p>
       <div class="grid">
-        <div class="fld"><span style="font-weight:700;font-size:15px">השם שיוצג בכרטיס</span>${P.first_name ? `<p style="font-size:20px;font-weight:800;margin:4px 0 0">${esc(P.first_name)}</p><small class="hint">זה השם הפרטי שמילאת בפרטים האישיים. אין צורך למלא אותו שוב.</small>` : `<p class="err" style="margin:4px 0 0">חסר שם פרטי בעברית בפרטים האישיים. ${['submitted', 'approved'].includes(M.acc.verification) ? 'הפרטים נעולים אחרי השליחה, ולכן הצוות שלנו יתקן אותו לפי התעודה.' : '<a href="#" id="back1">חזרה לפרטים האישיים</a>'}</p>`}</div>
+        ${P.first_name ? '' : `<div class="fld full"><p class="err" style="margin:0">חסר שם פרטי בעברית בפרטים האישיים. ${['submitted', 'approved'].includes(M.acc.verification) ? 'הפרטים נעולים אחרי השליחה, ולכן הצוות שלנו יתקן אותו לפי התעודה.' : '<a href="#" id="back1">חזרה לפרטים האישיים</a>'}</p></div>`}
         <div class="fld"><label for="reg">אזור</label><select id="reg" required><option value="">בחירה</option>${R.regions.map(r => `<option value="${r.id}"${cur.region === r.id ? ' selected' : ''}>${esc(r.name_he)}</option>`).join('')}</select></div>
       </div>
       <fieldset class="fld" style="margin-top:16px"><legend>טאלנט: מול המצלמה ועל הבמה</legend><div class="chips">${roles.filter(r => r.grp === 'talent').map(r => `<label class="chip"><input type="checkbox" name="role" value="${r.id}"${(cur.roles || []).includes(r.id) ? ' checked' : ''}><span>${esc(r.name_he)}</span></label>`).join('')}</div></fieldset>
