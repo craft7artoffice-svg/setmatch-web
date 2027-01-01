@@ -270,54 +270,139 @@
   }
 
   // step 2: professional details (personal accounts) -> card + private attributes
+  // step 2: professional details in short chapters, required first (canvas S03B)
   function s2() {
     const minor = M.acc.is_minor, cur = CARD || {}, priv = (PRIV && PRIV.attrs) || {};
-    const roles = R.roles.filter(r => !minor || r.grp === 'talent');
-    view.innerHTML = `<form class="panel" id="f" novalidate><h2>פרטים מקצועיים</h2>
-      <p class="sub">מה שתמלאו כאן בונה את הכרטיס ואת ההתאמות. מאפיין עם 🔒 משמש להתאמה בלבד ולא מוצג לאף אחד.</p>
-      <div class="grid">
-        ${P.first_name ? '' : `<div class="fld full"><p class="err" style="margin:0">חסר שם פרטי בעברית בפרטים האישיים. ${['submitted', 'approved'].includes(M.acc.verification) ? 'הפרטים נעולים אחרי השליחה, ולכן הצוות שלנו יתקן אותו לפי התעודה.' : '<a href="#" id="back1">חזרה לפרטים האישיים</a>'}</p></div>`}
-        <div class="fld"><label for="reg">אזור</label><select id="reg" required><option value="">בחירה</option>${R.regions.map(r => `<option value="${r.id}"${cur.region === r.id ? ' selected' : ''}>${esc(r.name_he)}</option>`).join('')}</select></div>
-      </div>
-      <fieldset class="fld" style="margin-top:16px"><legend>טאלנט: מול המצלמה ועל הבמה</legend><div class="chips">${roles.filter(r => r.grp === 'talent').map(r => `<label class="chip"><input type="checkbox" name="role" value="${r.id}"${(cur.roles || []).includes(r.id) ? ' checked' : ''}><span>${esc(r.name_he)}</span></label>`).join('')}</div></fieldset>
-      ${minor ? '<p class="hint">מתחת לגיל 18 אפשר להירשם כטאלנט בלבד.</p>' : `<fieldset class="fld" style="margin-top:16px"><legend>בעל/ת מקצוע: מאחורי המצלמה</legend><div class="chips">${roles.filter(r => r.grp === 'pro').map(r => `<label class="chip"><input type="checkbox" name="role" value="${r.id}"${(cur.roles || []).includes(r.id) ? ' checked' : ''}><span>${esc(r.name_he)}</span></label>`).join('')}</div></fieldset>`}
-      <div id="attrs" style="margin-top:18px"></div>
-      <div class="fld" style="margin-top:16px"><label for="bio">קצת עליי <small>(רשות)</small></label><textarea id="bio" maxlength="800">${esc(cur.bio)}</textarea><small class="hint">בלי טלפון, מייל, קישורים או שם משתמש: כל הקשר עובר דרך האתר.</small></div>
-      <p class="err" id="e" role="alert"></p>
-      <div class="row"><button class="btn btn-line" type="button" id="b">חזרה</button><button class="btn btn-gold" type="submit" id="n">שמירה והמשך</button></div></form>`;
-    const paintAttrs = () => {
-      const sel = $$('input[name=role]:checked').map(i => i.value), g = grpOf(sel, R);
-      const scopes = new Set(['shared', ...(g === 'both' ? ['talent', 'pro'] : [g])]);
-      const keep = { ...(cur.attrs || {}), ...priv, ...readAttrs($('#attrs')) };
-      const list = R.attrs.filter(d => scopes.has(d.scope) && (!minor || d.allowed_minors));
-      $('#attrs').innerHTML = sel.length ? `<div class="grid">${list.map(d => attrField(d, keep[d.id], { group: g === 'pro' ? 'pro' : 'talent' })).join('')}</div>` : '<p class="muted">בחרו תפקיד כדי לראות את השדות שלו.</p>';
+    const DKEY = 'sm_s2_' + M.uid;
+    let draft = {}; try { draft = JSON.parse(localStorage.getItem(DKEY) || '{}'); } catch (e) {}
+    const st = {
+      ch: 0,
+      roles: draft.roles || cur.roles || [],
+      region: draft.region || cur.region || regionForCity(P.home_city) || '',
+      regionAuto: !draft.region && !cur.region && !!regionForCity(P.home_city),
+      vals: { ...(cur.attrs || {}), ...priv, ...(draft.vals || {}) },
+      bio: draft.bio ?? cur.bio ?? '',
     };
-    $$('input[name=role]').forEach(i => i.addEventListener('change', paintAttrs)); paintAttrs();
-    $('#b').onclick = () => go(1);
-    $('#back1')?.addEventListener('click', e => { e.preventDefault(); go(1); });
-    $('#f').addEventListener('submit', async e => {
-      e.preventDefault(); const E = $('#e'); E.textContent = '';
-      if (!P.first_name) return (E.textContent = 'חסר שם פרטי בעברית בפרטים האישיים.');
-      const sel = $$('input[name=role]:checked').map(i => i.value);
-      if (!$('#reg').value || !sel.length) return (E.textContent = 'צריך אזור ולפחות תפקיד אחד.');
-      const all = readAttrs($('#attrs')), pub = {}, pri = {};
-      const missing = [];
-      for (const d of R.attrs) {
-        if (!$(`[data-attr="${d.id}"]`)) continue;
-        if (d.required && all[d.id] == null) missing.push(d.name_he);
-        if (all[d.id] != null) (d.is_public ? pub : pri)[d.id] = all[d.id];
+    if (!st.vals.languages) st.vals.languages = ['עברית'];
+    const age = ageOf(P.birth_date);
+    if (!st.vals.playing_age && age != null) st.vals.playing_age = [Math.max(minor ? Math.max(age - 2, 0) : 18, age - (minor ? 2 : 6)), age + (minor ? 1 : 2)];
+    const saveDraft = () => { try { localStorage.setItem(DKEY, JSON.stringify({ roles: st.roles, region: st.region, vals: st.vals, bio: st.bio })); } catch (e) {} };
+    const roles = R.roles.filter(r => !minor || r.grp === 'talent');
+    const grp = () => grpOf(st.roles, R);
+    const scopes = () => new Set(['shared', ...(grp() === 'both' ? ['talent', 'pro'] : [grp()])]);
+    const reqOf = topics => R.attrs.filter(d => d.required && topics.includes(d.topic) && scopes().has(d.scope) && (!minor || d.allowed_minors));
+    const chapters = () => {
+      const list = [{ k: 'roles', l: 'תחומים', t: 'מה את/ה עושה?', lead: 'בחירה אחת לפחות. לפי הבחירה נבנים שאר החלקים: רק מה שרלוונטי לתחומים שבחרת.', need: 'חובה' }];
+      if (!st.roles.length) return list;
+      list.push({ k: 'basics', l: 'הבסיס', t: 'הבסיס', lead: 'הפרטים שמלהקים ומפיקים מסננים לפיהם קודם.', attrs: reqOf(['בסיס', 'מיקום', 'גוף']), need: 'חובה' });
+      const looks = reqOf(['מראה', 'מידות']);
+      if (looks.length) list.push({ k: 'looks', l: 'מראה ומידות', t: 'מראה ומידות', lead: 'לחיצה אחת לכל שאלה. מידות מדויקות נוספות אפשר להוסיף אחר כך באזור האישי.', attrs: looks, need: 'חובה' });
+      list.push({ k: 'work', l: 'עבודה', t: 'איך את/ה עובד/ת', lead: 'ניסיון, סוגי עבודה ושפות.', attrs: reqOf(['מקצועי', 'שפה']), need: 'חובה' });
+      list.push({ k: 'bio', l: 'קצת עליי', t: 'קצת עליי', lead: 'כמה משפטים בגוף ראשון. מלהקים קוראים את זה אחרי התמונות.', need: 'רשות' });
+      return list;
+    };
+    const later = () => R.attrs.filter(d => !d.required && scopes().has(d.scope) && (!minor || d.allowed_minors)).map(d => d.name_he);
+    const capture = () => {
+      const box = $('#chbody'); if (!box) return;
+      if ($$('input[name=role]', box).length) st.roles = $$('input[name=role]:checked', box).map(i => i.value);
+      if ($('#reg', box)) { if ($('#reg', box).value !== st.region) st.regionAuto = false; st.region = $('#reg', box).value; }
+      if ($('#bio', box)) st.bio = $('#bio', box).value;
+      const got = readAttrs(box);
+      Object.assign(st.vals, got);
+      $$('[data-attr]', box).forEach(el => { if (got[el.dataset.attr] == null) delete st.vals[el.dataset.attr]; });
+      saveDraft();
+    };
+    const band = a => a == null ? '' : a < 18 ? 'קטינ/ה' : `${Math.floor(a / 5) * 5}–${Math.floor(a / 5) * 5 + 4}`;
+    const paintCard = () => {
+      const CH = chapters(), reqAll = CH.flatMap(c => c.attrs || []);
+      const filled = reqAll.filter(d => st.vals[d.id] != null).length + (st.roles.length ? 1 : 0) + (st.region ? 1 : 0);
+      const pct = Math.round(10 + 45 * filled / Math.max(1, reqAll.length + 2));
+      const pa = st.vals.playing_age;
+      $('#pcard').innerHTML = `<div class="jn-pc-img">התמונה תתווסף בשלב 3</div><div class="jn-pc-b"><strong>${esc(P.first_name || '')}</strong>
+        <span>${[band(age), R.regionName[st.region], pa && pa[0] ? `מגלמ/ת ${pa[0]}–${pa[1] || ''}` : ''].filter(Boolean).map(esc).join(' · ')}</span>
+        <div class="jn-pc-tags">${st.roles.slice(0, 4).map(r => `<i data-g="${R.roleGrp[r]}">${esc(R.roleName[r])}</i>`).join('')}</div></div>`;
+      $('#pmeter').innerHTML = `<div class="jn-m-h"><span>הכרטיס מלא</span><span>${pct}%</span></div><div class="jn-m"><b style="width:${pct}%"></b><s></s></div>
+        <small>החובה מספיקה כדי לשלוח לאישור. שליחת פניות, הגשת מועמדות, הופעה בחיפוש והתראות התאמה נפתחות ב-80%.</small>`;
+    };
+    function paint() {
+      const CH = chapters(); st.ch = Math.min(st.ch, CH.length - 1);
+      const c = CH[st.ch], last = st.ch === CH.length - 1, opt = c.need === 'רשות';
+      $('#lead').textContent = `${CH.length} חלקים קצרים · בערך 3 דקות · הכול נשמר, אפשר להפסיק ולחזור`;
+      let body = '';
+      if (c.k === 'roles') {
+        body = `<fieldset class="fld"><legend>טאלנט: מול המצלמה ועל הבמה</legend><div class="chips">${roles.filter(r => r.grp === 'talent').map(r => `<label class="chip" data-g="talent"><input type="checkbox" name="role" value="${r.id}"${st.roles.includes(r.id) ? ' checked' : ''}><span>${esc(r.name_he)}</span></label>`).join('')}</div></fieldset>
+          ${minor ? '<p class="hint">מתחת לגיל 18 אפשר להירשם כטאלנט בלבד.</p>' : `<fieldset class="fld"><legend>בעל/ת מקצוע: מאחורי המצלמה</legend><div class="chips">${roles.filter(r => r.grp === 'pro').map(r => `<label class="chip" data-g="pro"><input type="checkbox" name="role" value="${r.id}"${st.roles.includes(r.id) ? ' checked' : ''}><span>${esc(r.name_he)}</span></label>`).join('')}</div></fieldset>`}
+          <p class="hint">אפשר לבחור כמה. תמיד אפשר להוסיף אחר כך.</p>`;
+      } else if (c.k === 'bio') {
+        const l = later();
+        body = `<div class="fld"><label for="bio">קצת עליי <small>(רשות)</small></label><textarea id="bio" rows="5" maxlength="800" placeholder="2–3 משפטים: מה את/ה אוהב/ת לעשות, ניסיון בולט, מה מייחד אותך">${esc(st.bio)}</textarea></div>
+          <p class="jn-tip">טלפון, מייל, קישורים ושמות משתמש (@) לא נשמרים. כל הפניות עוברות דרך האתר.</p>
+          ${l.length ? `<div class="jn-later"><strong>אפשר להשלים אחר כך, מהאזור האישי:</strong><div>${l.slice(0, 12).map(x => `<span>${esc(x)}</span>`).join('')}${l.length > 12 ? `<span>ועוד ${l.length - 12}</span>` : ''}</div></div>` : ''}`;
+      } else {
+        const g = grp() === 'pro' ? 'pro' : 'talent';
+        body = (c.k === 'basics' ? `<div class="fld"><label for="reg">אזור עבודה</label><div class="jn-reg"><select id="reg" required><option value="">בחירה</option>${R.regions.map(r => `<option value="${r.id}"${st.region === r.id ? ' selected' : ''}>${esc(r.name_he)}</option>`).join('')}</select>${st.regionAuto && st.region ? '<span class="jn-auto">✓ לפי עיר המגורים</span>' : ''}</div></div>` : '') +
+          c.attrs.map(d => {
+            let h = attrField(d, st.vals[d.id], { group: g, chips: true, stepper: d.kind === 'מספר', start: d.id === 'height' ? (minor ? 140 : 168) : d.id === 'shoe_size' ? 39 : undefined });
+            if (d.id === 'playing_age' && !(cur.attrs || {}).playing_age && !(draft.vals || {}).playing_age && age != null) h = h.replace('</div></div>', '</div><small class="hint">הצעה לפי תאריך הלידה. אפשר לשנות.</small></div>');
+            return h;
+          }).join('');
       }
-      if (missing.length) return (E.textContent = 'חסרים שדות חובה: ' + missing.join(', '));
+      view.innerHTML = `<div class="jn-s2"><main>
+        <nav class="jn-chs" aria-label="חלקי השלב">${CH.map((x, i) => `<button type="button" data-ch="${i}"${i === st.ch ? ' aria-current="step"' : ''} class="${i < st.ch ? 'done' : ''}">${i < st.ch ? '✓ ' : ''}${x.l}</button>`).join('')}</nav>
+        <form class="jn-card jn-ch" id="f" novalidate>
+          <div class="jn-ch-h"><h2>${c.t}</h2><span>חלק ${st.ch + 1} מתוך ${CH.length} · ${c.need}</span></div>
+          <p class="jn-note" style="margin:-8px 0 18px">${c.lead}</p>
+          ${!P.first_name && st.ch === 0 ? `<p class="err">חסר שם פרטי בעברית בפרטים האישיים. <a href="#" id="back1">חזרה לפרטים האישיים</a></p>` : ''}
+          <div id="chbody" class="jn-chbody">${body}</div>
+          <p class="err" id="e" role="alert"></p>
+          <div class="jn-ch-f"><button type="button" class="jn-back" id="b">→ ${st.ch ? 'הקודם' : 'חזרה לשלב 1'}</button>
+            <span>${opt && !last ? '<button type="button" class="jn-skip" id="sk">דילוג, אשלים אחר כך</button>' : ''}<button class="jn-cta chunky" type="submit" id="n">${last ? 'המשך לשלב 3: תמונות' : 'הבא: ' + CH[st.ch + 1].l}</button></span></div>
+        </form></main>
+        <aside class="jn-side"><div class="jn-pc" id="pcard"></div><div class="jn-meter" id="pmeter"></div><p class="jn-note" style="text-align:center">כך ייראה הכרטיס במאגר · מתעדכן תוך כדי מילוי</p></aside></div>`;
+      capture(); paintCard();
+      $('#chbody').addEventListener('change', () => { const had = chapters().length; capture(); paintCard(); if (c.k === 'roles' && chapters().length !== had) { paint(); } });
+      $('#chbody').addEventListener('input', () => { capture(); paintCard(); });
+      $$('[data-ch]').forEach(x => x.onclick = () => { capture(); const i = +x.dataset.ch; if (i > st.ch && !check(true)) return; st.ch = i; paint(); scrollTo({ top: 0 }); });
+      $('#b').onclick = () => { capture(); if (st.ch) { st.ch--; paint(); scrollTo({ top: 0 }); } else go(1); };
+      $('#back1')?.addEventListener('click', e => { e.preventDefault(); go(1); });
+      $('#sk')?.addEventListener('click', () => { capture(); st.ch++; paint(); scrollTo({ top: 0 }); });
+      $('#f').addEventListener('submit', async e => {
+        e.preventDefault(); capture();
+        if (!check()) return;
+        if (!last) { st.ch++; paint(); scrollTo({ top: 0 }); return; }
+        await saveAll();
+      });
+    }
+    function check(quiet) {
+      const CH = chapters(), c = CH[st.ch], E = $('#e');
+      let msg = '';
+      if (c.k === 'roles' && !st.roles.length) msg = 'צריך לבחור לפחות תחום אחד.';
+      if (c.k === 'basics' && !st.region) msg = 'צריך לבחור אזור עבודה.';
+      const miss = (c.attrs || []).filter(d => st.vals[d.id] == null || (d.kind === 'טווח' && !(st.vals[d.id][0] && st.vals[d.id][1]))).map(d => d.name_he);
+      if (!msg && miss.length) msg = 'חסר: ' + miss.join(', ');
+      if (msg && E) { E.textContent = msg; if (!quiet) E.scrollIntoView({ block: 'center' }); }
+      return !msg;
+    }
+    async function saveAll() {
+      const E = $('#e'); E.textContent = '';
+      if (!P.first_name) return (E.textContent = 'חסר שם פרטי בעברית בפרטים האישיים.');
+      const CH = chapters();
+      for (let i = 0; i < CH.length; i++) { st.ch = i; if (!check(true)) { paint(); check(); return; } }
+      st.ch = CH.length - 1;
+      const allowed = new Set(R.attrs.filter(d => scopes().has(d.scope) && (!minor || d.allowed_minors)).map(d => d.id));
+      const pub = {}, pri = {};
+      for (const d of R.attrs) if (allowed.has(d.id) && st.vals[d.id] != null) (d.is_public ? pub : pri)[d.id] = st.vals[d.id];
       $('#n').disabled = true;
-      const row = { owner: M.uid, first_name: P.first_name, region: $('#reg').value, roles: sel, attrs: pub, bio: $('#bio').value.trim() };
+      const row = { owner: M.uid, first_name: P.first_name, region: st.region, roles: st.roles, attrs: pub, bio: (st.bio || '').trim() };
       const q = CARD ? sb.from('cards').update(row).eq('owner', M.uid).select().single() : sb.from('cards').insert(row).select().single();
       const { data, error } = await q;
       if (error) { $('#n').disabled = false; return (E.textContent = errText(error)); }
       CARD = data;
       const { error: pe } = await sb.from('cards_private').upsert({ owner: M.uid, attrs: pri });
       if (pe) { $('#n').disabled = false; return (E.textContent = errText(pe)); }
-      PRIV = { attrs: pri }; go(3);
-    });
+      PRIV = { attrs: pri }; try { localStorage.removeItem(DKEY); } catch (e) {} go(3);
+    }
+    paint();
   }
 
   // step 3: photos (private storage; admin approves before anyone sees them)

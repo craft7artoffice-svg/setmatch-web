@@ -146,13 +146,19 @@ function attrField(d, value, opts = {}) {
       options.map((o, i) => `<label class="chip"><input type="checkbox" value="${esc(o)}"${vals.includes(o) ? ' checked' : ''}><span>${esc(o)}</span></label>`).join('') +
       `</div></fieldset>`;
   }
+  if (options.length && opts.chips) {
+    return `<fieldset class="fld" data-attr="${d.id}" data-kind="one"><legend>${esc(d.name_he)}${d.unit ? ` <small>(${esc(d.unit)})</small>` : ''}</legend>${hint}<div class="chips">` +
+      options.map(o => `<label class="chip"><input type="radio" name="r_${d.id}" value="${esc(o)}"${value === o ? ' checked' : ''}><span>${esc(o)}</span></label>`).join('') + `</div></fieldset>`;
+  }
   if (options.length) {
     return `<div class="fld" data-attr="${d.id}" data-kind="one">${label}${hint}<select id="${id}"${req}><option value="">בחירה</option>` +
       options.map(o => `<option${value === o ? ' selected' : ''}>${esc(o)}</option>`).join('') + `</select></div>`;
   }
   if (k === 'מספר') {
     const m = (d.options_text || '').match(/(\d+)\s*[–-]\s*(\d+)/);
-    return `<div class="fld" data-attr="${d.id}" data-kind="num">${label}${hint}<input id="${id}" type="number" inputmode="numeric"${m ? ` min="${m[1]}" max="${m[2]}"` : ''} value="${esc(value ?? '')}"${req}></div>`;
+    const inp = `<input id="${id}" type="number" inputmode="numeric"${m ? ` min="${m[1]}" max="${m[2]}"` : ''} value="${esc(value ?? '')}"${opts.start ? ` placeholder="${esc(opts.start)}"` : ''}${req}>`;
+    if (opts.stepper) return `<div class="fld" data-attr="${d.id}" data-kind="num">${label}${hint}<div class="stepper"><button type="button" data-step="-1" aria-label="פחות">−</button>${inp}<button type="button" data-step="1" aria-label="יותר">+</button></div></div>`;
+    return `<div class="fld" data-attr="${d.id}" data-kind="num">${label}${hint}${inp}</div>`;
   }
   if (k === 'טווח') {
     const v = Array.isArray(value) ? value : ['', ''];
@@ -168,6 +174,7 @@ function readAttrs(root) {
     if (kind === 'multi') v = $$('input:checked', el).map(i => i.value);
     else if (kind === 'range') { const [a, b] = $$('input', el).map(i => i.value); v = a || b ? [Number(a) || null, Number(b) || null] : null; }
     else if (kind === 'num') v = $('input', el).value ? Number($('input', el).value) : null;
+    else if (kind === 'one' && $('input[type=radio]', el)) v = $('input[type=radio]:checked', el)?.value || null;
     else v = ($('select,input', el).value || '').trim() || null;
     if (v !== null && !(Array.isArray(v) && !v.length)) out[k] = v;
   });
@@ -186,3 +193,30 @@ async function mediaUrl(path) {
 }
 
 document.addEventListener('DOMContentLoaded', () => { paintHeader().catch(() => {}); });
+
+// steppers for number fields
+document.addEventListener('click', e => {
+  const b = e.target.closest('.stepper [data-step]'); if (!b) return;
+  const i = b.parentElement.querySelector('input'), step = +b.dataset.step;
+  const v = i.value === '' && i.placeholder ? Number(i.placeholder) : (Number(i.value) || Number(i.min) || 0) + step;
+  i.value = Math.min(Number(i.max) || 1e9, Math.max(Number(i.min) || 0, v)); i.dispatchEvent(new Event('input', { bubbles: true }));
+});
+// city -> region (suggestion only; the user can change it)
+const CITY_REGION = (() => {
+  const m = {
+    center: 'תל אביב,תל אביב-יפו,תל אביב יפו,רמת גן,גבעתיים,בני ברק,חולון,בת ים,פתח תקווה,ראש העין,אור יהודה,יהוד,יהוד-מונוסון,קריית אונו,גבעת שמואל,ראשון לציון,אלעד,שוהם,אזור,גני תקווה,סביון',
+    sharon: 'הרצליה,רעננה,כפר סבא,הוד השרון,נתניה,רמת השרון,כוכב יאיר,צור יגאל,כפר יונה,טייבה,טירה,קלנסווה,אבן יהודה,קדימה,צורן,קדימה-צורן,אור עקיבא,חדרה,פרדס חנה,פרדס חנה-כרכור,זכרון יעקב,בנימינה',
+    shfela: 'רחובות,נס ציונה,יבנה,גדרה,מזכרת בתיה,קריית עקרון,לוד,רמלה,מודיעין,מודיעין-מכבים-רעות,אשדוד,קריית מלאכי,גן יבנה,באר יעקב,בית שמש',
+    jerusalem: 'ירושלים,מבשרת ציון,אבו גוש,צור הדסה',
+    haifa: 'חיפה,קריית אתא,קריית ביאליק,קריית מוצקין,קריית ים,טירת כרמל,נשר,עכו,יקנעם,יקנעם עילית,עתלית,דלית אל-כרמל,עוספיא',
+    north: 'נהריה,כרמיאל,נצרת,נוף הגליל,עפולה,בית שאן,טבריה,צפת,קריית שמונה,מגדל העמק,שפרעם,סחנין,מעלות-תרשיחא,ראש פינה,יקנעם,אום אל-פחם',
+    golan: 'קצרין,מג\'דל שמס,מסעדה,בוקעאתא',
+    south: 'באר שבע,אשקלון,שדרות,נתיבות,אופקים,דימונה,ערד,ירוחם,מצפה רמון,רהט,קריית גת,עומר,להבים,מיתר',
+    eilat: 'אילת',
+    judea_samaria: 'אריאל,מעלה אדומים,מודיעין עילית,ביתר עילית,אפרת,קרני שומרון,אלקנה,קדומים,גבעת זאב,אורנית,קריית ארבע,בית אל,עמנואל'
+  };
+  const out = {};
+  for (const [r, list] of Object.entries(m)) list.split(',').forEach(c => (out[c.trim().replace(/\s+/g, ' ')] = r));
+  return out;
+})();
+const regionForCity = c => CITY_REGION[(c || '').trim().replace(/\s+/g, ' ').replace(/[״"]/g, '')] || null;
