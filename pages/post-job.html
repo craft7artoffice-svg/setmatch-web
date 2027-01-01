@@ -1,0 +1,51 @@
+<title>פרסום הצעה · SetMatch</title>
+<!-- noindex -->
+<section class="page-hero"><div class="wrap"><h1>פרסום הצעת עבודה</h1><p>ההצעה נבדקת ידנית לפני שהיא עולה, ותקפה עד תאריך העבודה או 7 ימים.</p></div></section>
+<section class="section"><div class="wrap" style="max-width:860px">
+<form class="panel" id="f" novalidate>
+  <div class="grid">
+    <div class="fld full"><label for="t">כותרת</label><input id="t" type="text" maxlength="120" required></div>
+    <div class="fld"><label for="reg">אזור</label><select id="reg" required><option value="">בחירה</option></select></div>
+    <div class="fld"><label for="city">יישוב הצילום</label><input id="city" type="text"></div>
+    <div class="fld"><label for="date">תאריך העבודה <small>(רשות)</small></label><input id="date" type="date"></div>
+    <div class="fld"><label for="slots">כמה דרושים</label><input id="slots" type="number" min="1" max="200" value="1"></div>
+    <div class="fld"><label for="budget">תקציב <small>(רשות)</small></label><input id="budget" type="text"></div>
+    <div class="fld"><label for="wear">לבוש בצילום</label><select id="wear" required><option value="regular">לבוש רגיל</option><option value="swimwear">בגדי ים</option><option value="lingerie">הלבשה תחתונה</option></select><small class="hint">חובה. מוצג במודעה ובהתראה. בגדי ים או הלבשה תחתונה עוברים בדיקה נוספת.</small></div>
+    <label class="check fld full"><input type="checkbox" id="minors"> ההצעה מיועדת לקטינים (בליווי הורה, לבוש רגיל בלבד)</label>
+  </div>
+  <fieldset class="fld" style="margin-top:16px"><legend>תפקידים</legend><div class="chips" id="roles"></div></fieldset>
+  <div class="fld" style="margin-top:16px"><label for="desc">תיאור</label><textarea id="desc" maxlength="2000"></textarea><small class="hint">בלי פרטי קשר: המועמדים מגישים דרך האתר.</small></div>
+  <p class="err" id="e" role="alert"></p>
+  <div class="row"><button class="btn btn-gold" id="n" type="submit">שליחה לבדיקה</button><a class="btn btn-line" href="/jobs">ביטול</a></div>
+</form></div></section>
+<script>
+{
+  (async () => {
+    const M = await requireLogin(), R = await ref();
+    if (M.acc?.verification !== 'approved') { $('#f').innerHTML = '<h2>פרסום אפשרי אחרי אישור החשבון</h2><a class="btn btn-line" href="/me">לאזור שלי</a>'; return; }
+    $('#reg').innerHTML += R.regions.map(r => `<option value="${r.id}">${esc(r.name_he)}</option>`).join('');
+    const paintRoles = () => {
+      const minors = $('#minors').checked;
+      $('#roles').innerHTML = R.roles.filter(r => !minors || r.grp === 'talent').map(r => `<label class="chip"><input type="checkbox" name="role" value="${r.id}"><span>${esc(r.name_he)}</span></label>`).join('');
+      if (minors) $('#wear').value = 'regular';
+      $('#wear').disabled = minors;
+    };
+    $('#minors').addEventListener('change', paintRoles); paintRoles();
+    $('#f').addEventListener('submit', async e => {
+      e.preventDefault(); const E = $('#e'); E.textContent = '';
+      const row = { publisher: M.uid, title: $('#t').value.trim(), region: $('#reg').value || null, shoot_city: $('#city').value.trim() || null,
+        shoot_date: $('#date').value || null, slots: Number($('#slots').value) || 1, budget: $('#budget').value.trim() || null,
+        wardrobe: $('#minors').checked ? 'regular' : $('#wear').value, for_minors: $('#minors').checked,
+        roles: $$('input[name=role]:checked').map(i => i.value), description: $('#desc').value.trim() };
+      if (!row.title || !row.region || !row.roles.length) return (E.textContent = 'צריך כותרת, אזור ולפחות תפקיד אחד.');
+      const { data: ag } = await sb.from('agencies').select('id').eq('rep', M.uid).maybeSingle();
+      if (ag) row.agency_id = ag.id;
+      $('#n').disabled = true;
+      const { data, error } = await sb.from('jobs').insert(row).select('id').single();
+      $('#n').disabled = false;
+      if (error) return (E.textContent = errText(error));
+      location.href = '/job?id=' + data.id;
+    });
+  })().catch(() => {});
+}
+</script>

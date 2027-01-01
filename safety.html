@@ -3,13 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="icon" type="image/png" href="/assets/favicon.png">
 <title>בטיחות ב-SetMatch</title>
 <meta name="description" content="כך SetMatch שומרת על כולם: אימות זהות לכל משתמש, כל הקשר דרך האתר, בדיקת כל תמונה ומילה, הגנה מוגברת על קטינים ודיווח אנונימי.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.47.10/dist/umd/supabase.min.js"></script>
+<script src="/assets/app.js"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -21,11 +23,11 @@
   <div class="wrap">
     <a class="logo" href="/" aria-label="SetMatch, לדף הבית"><svg aria-hidden="true"><use href="#logo"/></svg></a>
     <nav class="nav" id="nav" aria-label="תפריט ראשי">
-      <a href="#">המאגר</a><a href="#">לוח דרושים</a><a href="safety" aria-current="page">בטיחות</a>
+      <a href="/directory">המאגר</a><a href="/jobs">לוח דרושים</a><a href="/safety" aria-current="page">בטיחות</a>
     </nav>
     <div class="acts">
-      <a class="btn btn-line" href="#">התחברות</a>
-      <a class="btn btn-gold" href="#">הרשמה חינם</a>
+      <a class="btn btn-line" href="/login">התחברות</a>
+      <a class="btn btn-gold" href="/join">הרשמה חינם</a>
     </div>
     <button class="burger" id="burger" aria-expanded="false" aria-controls="nav" aria-label="פתיחת התפריט"><span></span><span></span><span></span></button>
   </div>
@@ -105,10 +107,10 @@ a.num{font-weight:800;text-decoration:none}
   <div class="wrap">
     <a class="logo" href="/" aria-label="SetMatch, לדף הבית"><svg aria-hidden="true" style="width:154px;height:36px"><use href="#logo"/></svg></a>
     <nav aria-label="קישורים בתחתית">
-      <a href="safety">בטיחות</a><a href="#">מדיניות פרטיות</a><a href="#">תקנון</a><a href="#">הצהרת נגישות</a><a href="#">צור קשר</a>
+      <a href="/safety">בטיחות</a><a href="#">מדיניות פרטיות</a><a href="#">תקנון</a><a href="#">הצהרת נגישות</a><a href="#">צור קשר</a>
     </nav>
   </div>
 </footer>
-<script src="assets/site.js"></script>
+<script src="/assets/site.js"></script>
 </body>
 </html>

@@ -1,0 +1,77 @@
+<title>האזור שלי · SetMatch</title>
+<!-- noindex -->
+<section class="page-hero"><div class="wrap"><h1>האזור שלי</h1><p id="hi"></p></div></section>
+<section class="section"><div class="wrap" id="view"><p class="muted">טוען...</p></div></section>
+<script>
+{
+  const ST = { unverified: 'ההרשמה לא הושלמה', submitted: 'ממתין לאישור', approved: 'מאושר', more_info: 'ביקשנו פרט נוסף', rejected: 'לא אושר' };
+  const CS = { draft: 'טיוטה', pending: 'בבדיקה', approved: 'מפורסם במאגר', rejected: 'לא אושר', hidden: 'מוסתר' };
+  const RS = { pending_admin: 'בבדיקה אצלנו', forwarded: 'הועברה', accepted: 'התקבלה', declined: 'נדחתה', rejected: 'לא אושרה' };
+  (async () => {
+    const M = await requireLogin(), R = await ref(), V = $('#view');
+    if (new URLSearchParams(location.search).get('reset')) {
+      V.innerHTML = `<form class="panel" id="pw"><h2>סיסמה חדשה</h2><div class="fld"><label for="np">סיסמה חדשה <small>(לפחות 8 תווים)</small></label><input id="np" type="password" minlength="8" autocomplete="new-password" required></div><p class="err" id="e"></p><div class="row"><button class="btn btn-gold">שמירה</button></div></form>`;
+      $('#pw').onsubmit = async e => { e.preventDefault(); const { error } = await sb.auth.updateUser({ password: $('#np').value }); if (error) return ($('#e').textContent = errText(error)); location.href = '/me'; };
+      return;
+    }
+    $('#hi').textContent = M.email;
+    const [card, sent, inbox, apps, jobs, revs] = await Promise.all([
+      sb.from('cards').select('*').eq('owner', M.uid).maybeSingle(),
+      sb.from('contact_requests').select('id,status,created_at,card_id').eq('sender', M.uid).order('created_at', { ascending: false }),
+      sb.from('contact_requests').select('id,status,message,created_at,card_id,sender').neq('sender', M.uid).order('created_at', { ascending: false }),
+      sb.from('applications').select('id,status,created_at,job_id').eq('applicant', M.uid).order('created_at', { ascending: false }),
+      sb.from('jobs').select('id,title,status,created_at').eq('publisher', M.uid).order('created_at', { ascending: false }),
+      sb.from('card_revisions').select('id,status,created_at,review_note').eq('owner', M.uid).order('created_at', { ascending: false }).limit(3),
+    ]);
+    const c = card.data, v = M.acc?.verification || 'unverified';
+    const today = new Date().toLocaleDateString('en-CA');
+    V.innerHTML = `
+      <div class="panel"><h2>מצב החשבון: ${ST[v]}</h2>
+        <p class="sub">${v === 'approved' ? 'אפשר לפנות, להגיש מועמדות ולפרסם הצעות.' : v === 'submitted' ? 'הצוות בודק את הפרטים. בינתיים אפשר לצפות במאגר ובלוח הדרושים.' : 'כדי להשתמש באתר צריך להשלים את ההרשמה.'}</p>
+        ${['unverified', 'more_info', 'rejected'].includes(v) ? '<a class="btn btn-gold" href="/join">להשלמת ההרשמה</a>' : ''}</div>
+      ${c ? `<div class="panel"><h2>הכרטיס שלי: ${CS[c.status]}</h2>
+        <p class="sub">${c.status === 'approved' ? 'כל שינוי נשלח לאישור לפני שהוא מתעדכן בכרטיס.' : c.status === 'pending' ? 'הכרטיס ייפתח במאגר אחרי האישור.' : ''}</p>
+        <div class="row" style="margin-top:0">
+          ${c.status === 'approved' ? `<a class="btn btn-line" href="/card?id=${c.id}">לכרטיס שלי</a><button class="btn btn-line" id="edit" type="button">בקשה לעדכון הכרטיס</button>` : ''}
+          ${['draft', 'rejected'].includes(c.status) ? '<a class="btn btn-gold" href="/join">עריכה</a>' : ''}
+          ${c.status === 'approved' ? `<button class="btn ${c.available_today === today ? 'btn-gold' : 'btn-line'}" id="today" type="button" aria-pressed="${c.available_today === today}">${c.available_today === today ? '✓ זמינ/ה היום' : 'זמינ/ה היום?'}</button>` : ''}
+        </div>
+        ${(revs.data || []).length ? `<p class="hint" style="margin-top:10px">בקשת עדכון אחרונה: ${({ pending: 'בבדיקה', approved: 'אושרה', rejected: 'לא אושרה' })[revs.data[0].status]}${revs.data[0].review_note ? ' · ' + esc(revs.data[0].review_note) : ''}</p>` : ''}
+        <div id="editbox"></div></div>` : ''}
+      <div class="panel"><h2>פניות אליי</h2><div class="list" id="inbox"></div></div>
+      <div class="panel"><h2>פניות ששלחתי</h2><div class="list">${(sent.data || []).map(r => `<div class="item"><span>${new Date(r.created_at).toLocaleDateString('he-IL')}</span><span class="tag">${RS[r.status]}</span></div>`).join('') || '<p class="empty">עוד לא שלחת פניות.</p>'}</div></div>
+      <div class="panel"><h2>מועמדויות</h2><div class="list">${(apps.data || []).map(a => `<a class="item" href="/job?id=${a.job_id}" style="text-decoration:none"><span>${new Date(a.created_at).toLocaleDateString('he-IL')}</span><span class="tag">${esc(a.status)}</span></a>`).join('') || '<p class="empty">עוד לא הגשת מועמדות.</p>'}</div></div>
+      <div class="panel"><h2>ההצעות שפרסמתי</h2><div class="list">${(jobs.data || []).map(j => `<a class="item" href="/job?id=${j.id}" style="text-decoration:none"><b>${esc(j.title)}</b><span class="tag">${({ pending: 'בבדיקה', approved: 'פורסמה', rejected: 'לא אושרה', closed: 'נסגרה', expired: 'פגה' })[j.status]}</span></a>`).join('') || '<p class="empty">עוד לא פרסמת הצעות.</p>'}</div></div>`;
+    $('#inbox').innerHTML = (inbox.data || []).map(r => `<div class="item"><div><p style="white-space:pre-line">${esc(r.message)}</p><small class="muted">${new Date(r.created_at).toLocaleDateString('he-IL')} · ${RS[r.status]}</small></div>
+      ${r.status === 'forwarded' ? `<div class="row" style="margin:0"><button class="btn btn-gold btn-sm" data-r="${r.id}" data-s="accepted">מעוניינ/ת</button><button class="btn btn-line btn-sm" data-r="${r.id}" data-s="declined">לא תודה</button></div>` : ''}</div>`).join('') || '<p class="empty">אין פניות חדשות. כל פנייה נבדקת אצלנו לפני שהיא מגיעה אליך.</p>';
+    $$('#inbox [data-r]').forEach(b => b.onclick = async () => {
+      const { error } = await sb.from('contact_requests').update({ status: b.dataset.s }).eq('id', b.dataset.r);
+      toast(error ? errText(error) : b.dataset.s === 'accepted' ? 'מעולה. הצד השני יקבל הודעה, והצעד הבא הוא לחיצת יד על התנאים.' : 'הפנייה נדחתה בנימוס.', error ? 'err' : 'ok');
+      if (!error) setTimeout(() => location.reload(), 1200);
+    });
+    $('#today')?.addEventListener('click', async e => {
+      const on = e.target.getAttribute('aria-pressed') !== 'true';
+      const { error } = await sb.from('cards').update({ available_today: on ? today : null }).eq('owner', M.uid);
+      if (error) return toast(errText(error), 'err');
+      e.target.setAttribute('aria-pressed', on); e.target.className = 'btn ' + (on ? 'btn-gold' : 'btn-line'); e.target.textContent = on ? '✓ זמינ/ה היום' : 'זמינ/ה היום?';
+    });
+    $('#edit')?.addEventListener('click', async () => {
+      const { data: priv } = await sb.from('cards_private').select('attrs').eq('owner', M.uid).maybeSingle();
+      const g = grpOf(c.roles, R), scopes = new Set(['shared', ...(g === 'both' ? ['talent', 'pro'] : [g])]);
+      const list = R.attrs.filter(d => scopes.has(d.scope) && (!c.is_minor || d.allowed_minors));
+      const vals = { ...(c.attrs || {}), ...((priv && priv.attrs) || {}) };
+      $('#editbox').innerHTML = `<form id="ef" style="margin-top:18px" novalidate><div class="grid">${list.map(d => attrField(d, vals[d.id], { group: g === 'pro' ? 'pro' : 'talent', optional: true })).join('')}</div>
+        <div class="fld" style="margin-top:14px"><label for="bio">קצת עליי</label><textarea id="bio" maxlength="800">${esc(c.bio)}</textarea></div>
+        <p class="err" id="ee"></p><div class="row"><button class="btn btn-gold" id="es">שליחה לאישור</button></div></form>`;
+      $('#ef').onsubmit = async e => {
+        e.preventDefault();
+        const all = readAttrs($('#ef')), pub = {}, pri = {};
+        for (const d of list) if (all[d.id] != null) (d.is_public ? pub : pri)[d.id] = all[d.id];
+        const { error } = await sb.from('card_revisions').insert({ owner: M.uid, payload: { attrs: pub, bio: $('#bio').value.trim() }, private_attrs: pri });
+        if (error) return ($('#ee').textContent = errText(error));
+        $('#editbox').innerHTML = '<p class="muted" style="margin-top:12px">השינויים נשלחו לאישור. הכרטיס יתעדכן אחרי הבדיקה.</p>';
+      };
+    });
+  })().catch(() => {});
+}
+</script>

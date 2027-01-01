@@ -3,13 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="icon" type="image/png" href="/assets/favicon.png">
 <title>SetMatch — דף הבית (ניסוי בקוד)</title>
 <meta name="claude:search" content="דף הבית של SetMatch, מאגר סגור ומאומת של טאלנטים ואנשי הפקה עם לוח דרושים, בנוי בקוד כניסוי להשוואה מול Wix. כולל כותרת פתיחה כהה עם סמל המותג, מונים, כרטיסי קטגוריה, איך זה עובד ואזור בטיחות. עיצוב בזהב, טורקיז וכהה, מימין לשמאל, מותאם לטלפון.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.47.10/dist/umd/supabase.min.js"></script>
+<script src="/assets/app.js"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -24,11 +26,11 @@
   <div class="wrap">
     <a class="logo" href="/" aria-label="SetMatch, לדף הבית"><svg aria-hidden="true"><use href="#logo"/></svg></a>
     <nav class="nav" id="nav" aria-label="תפריט ראשי">
-      <a href="#">המאגר</a><a href="#">לוח דרושים</a><a href="safety">בטיחות</a>
+      <a href="/directory">המאגר</a><a href="/jobs">לוח דרושים</a><a href="/safety">בטיחות</a>
     </nav>
     <div class="acts">
-      <a class="btn btn-line" href="#">התחברות</a>
-      <a class="btn btn-gold" href="#">הרשמה חינם</a>
+      <a class="btn btn-line" href="/login">התחברות</a>
+      <a class="btn btn-gold" href="/join">הרשמה חינם</a>
     </div>
     <button class="burger" id="burger" aria-expanded="false" aria-controls="nav" aria-label="פתיחת התפריט"><span></span><span></span><span></span></button>
   </div>
@@ -66,8 +68,8 @@
       <h1 id="h1">ההתאמה המדויקת לכל הפקה</h1>
       <p class="lead">טאלנטים ואנשי הפקה, סינון עד רמת צבע עיניים ומידת נעליים, והתראה ברגע שיש עבודה שמתאימה לך.</p>
       <div class="acts">
-        <a class="btn btn-gold" href="#">הרשמה חינם</a>
-        <a class="btn btn-ghost" href="#">כבר רשומים? התחברות</a>
+        <a class="btn btn-gold" href="/join">הרשמה חינם</a>
+        <a class="btn btn-ghost" href="/login">כבר רשומים? התחברות</a>
       </div>
       <p class="note">המאגר ולוח הדרושים פתוחים למשתמשים רשומים בלבד, כדי לשמור על הפרטיות של כולם.</p>
     </div>
@@ -100,8 +102,7 @@
 <section class="stats" aria-label="המאגר במספרים">
   <div class="wrap">
     <div class="grid4" id="statGrid"></div>
-    <p class="sample">מספרים לדוגמה בלבד. באתר האמיתי הם יגיעו מהמאגר.</p>
-    <div class="cats">
+        <div class="cats">
       <article class="cat" style="--c:var(--gold);--t:var(--gold-12)">
         <span class="tag">טאלנטים</span>
         <h3>מול המצלמה ועל הבמה</h3>
@@ -150,7 +151,7 @@
     <div>
       <h2 id="safeT">בטיחות לפני הכול.<br>במיוחד כשמדובר בילדים!</h2>
       <p class="txt">פרופיל של קטינ/ה נפתח ומנוהל רק על ידי הורה או אפוטרופוס. כל הפניות מגיעות קודם אלינו.</p>
-      <a class="btn btn-dark" href="safety">לעמוד הבטיחות</a>
+      <a class="btn btn-dark" href="/safety">לעמוד הבטיחות</a>
     </div>
     <ul class="checks" id="checks"></ul>
   </div>
@@ -163,7 +164,7 @@
   <div class="wrap">
     <a class="logo" href="/" aria-label="SetMatch, לדף הבית"><svg aria-hidden="true" style="width:154px;height:36px"><use href="#logo"/></svg></a>
     <nav aria-label="קישורים בתחתית">
-      <a href="safety">בטיחות</a><a href="#">מדיניות פרטיות</a><a href="#">תקנון</a><a href="#">הצהרת נגישות</a><a href="#">צור קשר</a>
+      <a href="/safety">בטיחות</a><a href="#">מדיניות פרטיות</a><a href="#">תקנון</a><a href="#">הצהרת נגישות</a><a href="#">צור קשר</a>
     </nav>
   </div>
 </footer>
@@ -171,13 +172,15 @@
 <script>
 {
   const stats = [
-    { n: 312, label: 'טאלנטים מאומתים', c: 'var(--gold)' },
-    { n: 148, label: 'אנשי הפקה מאומתים', c: 'var(--teal)' },
-    { n: 27, label: 'עבודות שפורסמו', c: 'var(--dark)' },
-    { n: 540, label: 'התאמות שנשלחו החודש', c: 'var(--dark)' },
+    { k: 'talents', label: 'טאלנטים', c: 'var(--gold)' },
+    { k: 'pros', label: 'אנשי הפקה', c: 'var(--teal)' },
+    { k: 'jobs', label: 'עבודות שפורסמו', c: 'var(--dark)' },
+    { k: 'matches_month', label: 'התאמות שנשלחו החודש', c: 'var(--dark)' },
   ];
-  document.getElementById('statGrid').innerHTML = stats.map(s =>
-    `<div class="stat" style="--c:${s.c}"><b>${s.n.toLocaleString('he-IL')}</b><span>${s.label}</span></div>`).join('');
+  const paintStats = v => document.getElementById('statGrid').innerHTML = stats.map(s =>
+    `<div class="stat" style="--c:${s.c}"><b>${v ? Number(v[s.k] || 0).toLocaleString('he-IL') : '–'}</b><span>${s.label}</span></div>`).join('');
+  paintStats(null);
+  sb.rpc('public_stats').then(({ data }) => paintStats(data || {}));
 
   const steps = [
     ['נרשמים ומאומתים', 'רק עם תעודה מזהה וסלפי. קטינים רק על ידי הורה או אפוטרופוס.'],
@@ -200,6 +203,6 @@
 }
 </script>
 
-<script src="assets/site.js"></script>
+<script src="/assets/site.js"></script>
 </body>
 </html>

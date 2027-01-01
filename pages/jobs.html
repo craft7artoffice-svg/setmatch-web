@@ -1,0 +1,41 @@
+<title>לוח דרושים · SetMatch</title>
+<!-- noindex -->
+<!-- nav:jobs -->
+<style>
+.job{border:2px solid var(--c);border-radius:var(--r);padding:18px 20px;text-decoration:none;display:block;background:var(--white);box-shadow:0 4px 14px rgb(47 46 46/.06)}
+.job h3{font-size:20px;font-weight:800;margin:6px 0 4px}
+.job p{color:#5e5d5d;font-size:15px}
+.wear{font-weight:700}
+</style>
+<section class="page-hero"><div class="wrap"><h1>לוח דרושים</h1><p>כל הצעה נבדקת ידנית לפני שהיא עולה. הלבוש בצילום כתוב מראש.</p></div></section>
+<section class="section"><div class="wrap">
+  <div class="row" style="margin:0 0 18px;justify-content:space-between">
+    <div class="fld" style="min-width:220px"><label for="q-reg">אזור</label><select id="q-reg"><option value="">כל האזורים</option></select></div>
+    <a class="btn btn-gold" href="/post-job" id="post">פרסום הצעה</a>
+  </div>
+  <div class="list" id="list"><p class="muted">טוען...</p></div>
+</div></section>
+<script>
+{
+  const WEAR = { regular: 'לבוש רגיל', swimwear: 'בגדי ים', lingerie: 'הלבשה תחתונה' };
+  window.WEAR = WEAR;
+  (async () => {
+    const M = await requireLogin(), R = await ref();
+    $('#q-reg').innerHTML += R.regions.map(r => `<option value="${r.id}">${esc(r.name_he)}</option>`).join('');
+    const { data } = await sb.from('jobs').select('id,title,roles,region,shoot_date,wardrobe,for_minors,slots,publisher,agency_id,expires_at').eq('status', 'approved').order('created_at', { ascending: false }).limit(300);
+    const all = data || [];
+    const paint = () => {
+      const rg = $('#q-reg').value, list = all.filter(j => !rg || j.region === rg);
+      $('#list').innerHTML = list.length ? list.map(j => {
+        const g = grpOf(j.roles, R), col = g === 'pro' ? 'var(--teal)' : 'var(--gold)';
+        return `<a class="job" href="/job?id=${j.id}" style="--c:${col}">
+          <div class="chips">${j.roles.slice(0, 3).map(r => `<span class="tag" style="--c:${R.roleGrp[r] === 'pro' ? 'var(--teal-12)' : 'var(--gold-12)'}">${esc(R.roleName[r])}</span>`).join('')}${j.agency_id ? '<span class="tag" style="--c:var(--dark);color:#fff">סוכנות</span>' : ''}${j.for_minors ? '<span class="tag badge-minor">לקטינים</span>' : ''}</div>
+          <h3>${esc(j.title)}</h3>
+          <p>${esc(R.regionName[j.region] || '')}${j.shoot_date ? ' · ' + new Date(j.shoot_date).toLocaleDateString('he-IL') : ''} · <span class="wear">לבוש: ${WEAR[j.wardrobe]}</span> · ${j.slots > 1 ? j.slots + ' מקומות' : 'מקום אחד'}</p></a>`;
+      }).join('') : '<p class="empty">אין כרגע הצעות פתוחות באזור הזה.</p>';
+    };
+    $('#q-reg').addEventListener('input', paint); paint();
+    if (M.acc?.verification !== 'approved') $('#post').outerHTML = '<p class="hint">פרסום הצעות אפשרי אחרי שהחשבון אושר.</p>';
+  })().catch(() => {});
+}
+</script>

@@ -1,0 +1,187 @@
+<title>ניהול · SetMatch</title>
+<!-- noindex -->
+<style>
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.tabs button{min-height:42px;padding:0 16px;border:1.5px solid var(--dark);border-radius:999px;background:var(--white);font:inherit;font-weight:700;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--dark);color:var(--white)}
+.tabs b{background:var(--gold);color:var(--dark);border-radius:999px;padding:0 8px;margin-inline-start:6px;font-size:13px}
+.docs{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.docs img{width:180px;height:130px;object-fit:cover;border-radius:10px;border:1px solid var(--gray-30)}
+.media{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin-top:10px}
+.media label{position:relative;display:block}
+.media img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:10px;border:3px solid transparent}
+.media input{position:absolute;top:6px;inset-inline-start:6px;width:22px;height:22px}
+.media input:checked+img{border-color:var(--teal)}
+dl.kv{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:8px 0}
+dl.kv dt{color:#5e5d5d}dl.kv dd{margin:0;font-weight:500}
+.flag{color:#a3261f;font-weight:700}
+</style>
+<section class="page-hero"><div class="wrap"><h1>ניהול</h1><p>כל החלטה נרשמת ביומן הניהול.</p></div></section>
+<section class="section"><div class="wrap">
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <div id="view" role="tabpanel"><p class="muted">טוען...</p></div>
+</div></section>
+<script>
+{
+  let R, M;
+  const TABS = [['acc', 'אימות זהות'], ['cards', 'כרטיסים'], ['rev', 'עדכוני כרטיס'], ['jobs', 'מודעות'], ['req', 'פניות'], ['rep', 'דיווחים'], ['ag', 'סוכנויות']];
+  const V = $('#view');
+  const fmt = d => d ? new Date(d).toLocaleString('he-IL') : '';
+  const act = async (fn, ok) => { const { error } = await fn; toast(error ? errText(error) : ok, error ? 'err' : 'ok'); return !error; };
+
+  async function counts() {
+    const q = (t, f) => f(sb.from(t).select('*', { count: 'exact', head: true })).then(r => r.count || 0);
+    const n = await Promise.all([
+      q('accounts', x => x.eq('verification', 'submitted')), q('cards', x => x.eq('status', 'pending')), q('card_revisions', x => x.eq('status', 'pending')),
+      q('jobs', x => x.eq('status', 'pending')), q('contact_requests', x => x.eq('status', 'pending_admin')), q('reports', x => x.eq('status', 'open')), q('agencies', x => x.eq('status', 'pending')),
+    ]);
+    $('#tabs').innerHTML = TABS.map(([k, l], i) => `<button role="tab" data-t="${k}" aria-selected="false">${l}${n[i] ? `<b>${n[i]}</b>` : ''}</button>`).join('');
+    $$('#tabs button').forEach(b => b.onclick = () => show(b.dataset.t));
+  }
+  async function show(t) {
+    $$('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t));
+    V.innerHTML = '<p class="muted">טוען...</p>';
+    await ({ acc, cards, rev, jobs, req, rep, ag })[t]();
+  }
+
+  async function acc() {
+    const { data } = await sb.from('accounts').select('id,account_type,is_minor,verification,created_at,accounts_private(*)').in('verification', ['submitted', 'more_info']).order('created_at');
+    V.innerHTML = '<div class="list">' + ((data || []).map(a => {
+      const p = a.accounts_private || {};
+      return `<div class="panel" data-id="${a.id}"><h2>${esc(p.full_name)} ${a.is_minor ? '<span class="tag badge-minor">קטינ/ה</span>' : ''} ${a.account_type === 'agency' ? '<span class="tag" style="--c:var(--dark);color:#fff">סוכנות</span>' : ''}</h2>
+        <dl class="kv"><dt>ת"ז</dt><dd>${esc(p.id_number)}</dd><dt>תאריך לידה</dt><dd>${esc(p.birth_date)}</dd><dt>יישוב</dt><dd>${esc(p.home_city)}</dd><dt>טלפון</dt><dd>${esc(p.phone)}</dd>
+        <dt>מילא/ה</dt><dd>${({ self: 'בעצמו/ה', parent: 'הורה', guardian: 'אפוטרופוס/ית' })[p.filled_by] || ''}</dd>
+        ${a.is_minor ? `<dt>הורה</dt><dd>${esc(p.guardian_name)} · ת"ז ${esc(p.guardian_id_number)} · ${esc(p.guardian_phone)}</dd>` : ''}
+        <dt>נשלח</dt><dd>${fmt(a.created_at)} · ${a.verification === 'more_info' ? 'ממתין למסמך נוסף' : 'ממתין לבדיקה'}</dd></dl>
+        <p class="hint">השוו את תאריך הלידה לתעודה. מי שהצהיר/ה על גיל לא נכון: לדחות או להעביר לרישום קטינים.</p>
+        <div class="docs" data-docs="${a.id}"><span class="muted">טוען מסמכים...</span></div>
+        <div class="row"><button class="btn btn-gold btn-sm" data-ok="${a.id}">אישור ומחיקת המסמכים</button><button class="btn btn-line btn-sm" data-more="${a.id}">בקשת מסמך נוסף</button><button class="btn btn-danger btn-sm" data-no="${a.id}">דחייה</button></div></div>`;
+    }).join('') || '<p class="empty">אין בקשות אימות פתוחות.</p>') + '</div>';
+    for (const el of $$('[data-docs]')) {
+      const { data: files } = await sb.storage.from('verification').list(el.dataset.docs);
+      const list = (files || []).filter(f => f.name !== '.emptyFolderPlaceholder');
+      el.innerHTML = list.length ? (await Promise.all(list.map(async f => {
+        const path = el.dataset.docs + '/' + f.name, { data: s } = await sb.storage.from('verification').createSignedUrl(path, 600);
+        return f.name.endsWith('.pdf') ? `<a class="btn btn-line btn-sm" href="${s?.signedUrl}" target="_blank" rel="noopener">${esc(f.name)}</a>` : `<a href="${s?.signedUrl}" target="_blank" rel="noopener"><img src="${s?.signedUrl}" alt="${esc(f.name)}"></a>`;
+      }))).join('') : '<span class="flag">אין מסמכים</span>';
+    }
+    $$('[data-ok]').forEach(b => b.onclick = async () => {
+      if (!confirmAction('לאשר? המסמכים יימחקו לצמיתות אחרי האישור.', b)) return;
+      const id = b.dataset.ok, { data: files } = await sb.storage.from('verification').list(id);
+      const paths = (files || []).map(f => id + '/' + f.name);
+      if (paths.length) { const { error } = await sb.storage.from('verification').remove(paths); if (error) return toast('מחיקת המסמכים נכשלה, האישור לא בוצע.', 'err'); }
+      if (await act(sb.rpc('admin_set_verification', { p_account: id, p_state: 'approved', p_note: 'docs deleted: ' + paths.length }), 'אושר. המסמכים נמחקו.')) refresh('acc');
+    });
+    $$('[data-more]').forEach(b => b.onclick = async () => { const note = prompt2(b); if (note === null) return; if (await act(sb.rpc('admin_set_verification', { p_account: b.dataset.more, p_state: 'more_info', p_note: note }), 'נשלחה בקשה למסמך נוסף')) refresh('acc'); });
+    $$('[data-no]').forEach(b => b.onclick = async () => { const note = prompt2(b); if (note === null) return; if (await act(sb.rpc('admin_set_verification', { p_account: b.dataset.no, p_state: 'rejected', p_note: note }), 'נדחה')) refresh('acc'); });
+  }
+
+  async function cards() {
+    const { data } = await sb.from('cards').select('*').in('status', ['pending', 'approved']).order('created_at', { ascending: false }).limit(100);
+    const rows = (data || []).sort((a, b) => (a.status === 'pending' ? -1 : 1) - (b.status === 'pending' ? -1 : 1));
+    const defs = Object.fromEntries(R.attrs.map(d => [d.id, d]));
+    V.innerHTML = '<div class="list">' + (rows.map(c => `<div class="panel"><h2>${esc(c.first_name)} <span class="tag">${c.status === 'pending' ? 'ממתין' : 'מפורסם'}</span> ${c.is_minor ? '<span class="tag badge-minor">קטינ/ה</span>' : ''}</h2>
+      <p>${c.roles.map(r => esc(R.roleName[r])).join(' · ')} · ${esc(R.regionName[c.region] || '')}</p>
+      ${c.bio ? `<p class="muted" style="white-space:pre-line">${esc(c.bio)}</p>` : ''}
+      <p class="hint">${Object.entries(c.attrs || {}).map(([k, v]) => `${esc(defs[k]?.name_he || k)}: ${esc(defs[k] ? fmtAttr(defs[k], v) : v)}`).join(' · ')}</p>
+      <p style="margin-top:10px"><b>תמונות:</b> סמנו מה מאושר להצגה.${c.is_minor ? ' <span class="flag">קטינ/ה: בלי בגדי ים ובלי הלבשה תחתונה.</span>' : ''}</p>
+      <div class="media" data-media="${c.owner}" data-card="${c.id}" data-avatar="${esc(c.avatar_path || '')}" data-approved='${esc(JSON.stringify(c.media || []))}'></div>
+      <div class="row"><button class="btn btn-line btn-sm" data-savemedia="${c.id}">שמירת תמונות מאושרות</button>
+      ${c.status === 'pending' ? `<button class="btn btn-gold btn-sm" data-cok="${c.id}">אישור הכרטיס</button><button class="btn btn-danger btn-sm" data-cno="${c.id}">דחייה</button>` : `<button class="btn btn-danger btn-sm" data-chide="${c.id}">הסתרה</button>`}</div></div>`).join('') || '<p class="empty">אין כרטיסים.</p>') + '</div>';
+    for (const el of $$('[data-media]')) {
+      const { data: files } = await sb.storage.from('media').list(el.dataset.media, { limit: 50 });
+      const ok = JSON.parse(el.dataset.approved || '[]');
+      const list = (files || []).filter(f => f.name !== '.emptyFolderPlaceholder');
+      el.innerHTML = (await Promise.all(list.map(async f => {
+        const path = el.dataset.media + '/' + f.name, u = await mediaUrl(path);
+        const isAv = path === el.dataset.avatar;
+        return `<label title="${isAv ? 'תמונת פרופיל' : ''}"><input type="checkbox" value="${esc(path)}"${ok.includes(path) || (isAv && ok.length) ? ' checked' : ''}${isAv ? ' data-av="1"' : ''}><img src="${u}" alt="${isAv ? 'תמונת פרופיל' : 'תמונה'}"></label>`;
+      }))).join('') || '<span class="muted">אין תמונות</span>';
+    }
+    $$('[data-savemedia]').forEach(b => b.onclick = async () => {
+      const el = $(`[data-card="${b.dataset.savemedia}"]`);
+      const checked = $$('input:checked', el), av = checked.find(i => i.dataset.av);
+      await act(sb.rpc('admin_set_media', { p_card: b.dataset.savemedia, p_media: checked.filter(i => !i.dataset.av).map(i => i.value), p_avatar: av ? av.value : null }), 'התמונות המאושרות נשמרו');
+    });
+    $$('[data-cok]').forEach(b => b.onclick = async () => {
+      $(`[data-savemedia="${b.dataset.cok}"]`).click();
+      if (await act(sb.rpc('admin_set_card_status', { p_card: b.dataset.cok, p_state: 'approved' }), 'הכרטיס אושר')) refresh('cards');
+    });
+    $$('[data-cno]').forEach(b => b.onclick = async () => { const n = prompt2(b); if (n === null) return; if (await act(sb.rpc('admin_set_card_status', { p_card: b.dataset.cno, p_state: 'rejected', p_note: n }), 'נדחה')) refresh('cards'); });
+    $$('[data-chide]').forEach(b => b.onclick = async () => { const n = prompt2(b); if (n === null) return; if (await act(sb.rpc('admin_set_card_status', { p_card: b.dataset.chide, p_state: 'hidden', p_note: n }), 'הוסתר')) refresh('cards'); });
+  }
+
+  async function rev() {
+    const { data } = await sb.from('card_revisions').select('*').eq('status', 'pending').order('created_at');
+    const defs = Object.fromEntries(R.attrs.map(d => [d.id, d]));
+    V.innerHTML = '<div class="list">' + ((data || []).map(r => `<div class="panel"><h2>בקשת עדכון · ${fmt(r.created_at)}</h2>
+      ${r.payload.bio ? `<p style="white-space:pre-line">${esc(r.payload.bio)}</p>` : ''}
+      <p class="hint">${Object.entries(r.payload.attrs || {}).map(([k, v]) => `${esc(defs[k]?.name_he || k)}: ${esc(defs[k] ? fmtAttr(defs[k], v) : v)}`).join(' · ')}</p>
+      <div class="row"><button class="btn btn-gold btn-sm" data-rok="${r.id}">אישור</button><button class="btn btn-danger btn-sm" data-rno="${r.id}">דחייה</button></div></div>`).join('') || '<p class="empty">אין בקשות עדכון.</p>') + '</div>';
+    $$('[data-rok]').forEach(b => b.onclick = async () => { if (await act(sb.rpc('admin_apply_revision', { p_rev: b.dataset.rok, p_approve: true }), 'העדכון אושר')) refresh('rev'); });
+    $$('[data-rno]').forEach(b => b.onclick = async () => { const n = prompt2(b); if (n === null) return; if (await act(sb.rpc('admin_apply_revision', { p_rev: b.dataset.rno, p_approve: false, p_note: n }), 'נדחה')) refresh('rev'); });
+  }
+
+  async function jobs() {
+    const { data } = await sb.from('jobs').select('*').eq('status', 'pending').order('created_at');
+    const W = { regular: 'לבוש רגיל', swimwear: 'בגדי ים', lingerie: 'הלבשה תחתונה' };
+    V.innerHTML = '<div class="list">' + ((data || []).map(j => `<div class="panel"><h2>${esc(j.title)} ${j.needs_review ? '<span class="flag">· לבדיקה מוגברת</span>' : ''}</h2>
+      <p>${j.roles.map(r => esc(R.roleName[r])).join(' · ')} · ${esc(R.regionName[j.region] || '')} · <b>${W[j.wardrobe]}</b>${j.for_minors ? ' · <span class="tag badge-minor">לקטינים</span>' : ''}</p>
+      <p class="muted" style="white-space:pre-line">${esc(j.description)}</p>
+      <div class="row"><button class="btn btn-gold btn-sm" data-jok="${j.id}">אישור ופרסום</button><button class="btn btn-danger btn-sm" data-jno="${j.id}">דחייה</button></div></div>`).join('') || '<p class="empty">אין מודעות לבדיקה.</p>') + '</div>';
+    $$('[data-jok]').forEach(b => b.onclick = async () => { if (await act(sb.from('jobs').update({ status: 'approved' }).eq('id', b.dataset.jok), 'המודעה פורסמה')) refresh('jobs'); });
+    $$('[data-jno]').forEach(b => b.onclick = async () => { if (await act(sb.from('jobs').update({ status: 'rejected' }).eq('id', b.dataset.jno), 'נדחתה')) refresh('jobs'); });
+  }
+
+  async function req() {
+    const { data } = await sb.from('contact_requests').select('*, cards(first_name,is_minor)').eq('status', 'pending_admin').order('created_at');
+    V.innerHTML = '<div class="list">' + ((data || []).map(r => `<div class="panel"><h2>פנייה אל ${esc(r.cards?.first_name)} ${r.cards?.is_minor ? '<span class="tag badge-minor">קטינ/ה: תגיע להורה</span>' : ''}</h2>
+      <p style="white-space:pre-line">${esc(r.message)}</p><p class="hint">${fmt(r.created_at)}</p>
+      <div class="row"><button class="btn btn-gold btn-sm" data-qok="${r.id}">העברה</button><button class="btn btn-danger btn-sm" data-qno="${r.id}">חסימה</button></div></div>`).join('') || '<p class="empty">אין פניות לבדיקה.</p>') + '</div>';
+    $$('[data-qok]').forEach(b => b.onclick = async () => { if (await act(sb.from('contact_requests').update({ status: 'forwarded' }).eq('id', b.dataset.qok), 'הפנייה הועברה')) refresh('req'); });
+    $$('[data-qno]').forEach(b => b.onclick = async () => { if (await act(sb.from('contact_requests').update({ status: 'rejected' }).eq('id', b.dataset.qno), 'הפנייה נחסמה')) refresh('req'); });
+  }
+
+  async function rep() {
+    const { data } = await sb.from('reports').select('*').neq('status', 'closed').order('minor_concern', { ascending: false }).order('created_at');
+    V.innerHTML = '<div class="list">' + ((data || []).map(r => `<div class="panel"><h2>${r.minor_concern ? '<span class="flag">חשש לפגיעה בקטינ/ה · </span>' : ''}${esc(r.reason)}</h2>
+      <p class="muted">${esc(r.target_type)} · ${r.target_type === 'card' ? `<a href="/card?id=${r.target_id}" target="_blank">לכרטיס</a>` : r.target_type === 'job' ? `<a href="/job?id=${r.target_id}" target="_blank">למודעה</a>` : ''} · ${fmt(r.created_at)}</p>
+      ${r.details ? `<p style="white-space:pre-line">${esc(r.details)}</p>` : ''}
+      ${r.minor_concern ? '<p class="flag">נוהל: לחסום מיד ולדווח למשטרה ולמוקד 105.</p>' : ''}
+      <div class="row"><button class="btn btn-line btn-sm" data-pclose="${r.id}">סגירה</button></div></div>`).join('') || '<p class="empty">אין דיווחים פתוחים.</p>') + '</div>';
+    $$('[data-pclose]').forEach(b => b.onclick = async () => { if (await act(sb.from('reports').update({ status: 'closed' }).eq('id', b.dataset.pclose), 'נסגר')) refresh('rep'); });
+  }
+
+  async function ag() {
+    const { data } = await sb.from('agencies').select('*, agencies_private(*)').order('created_at', { ascending: false });
+    V.innerHTML = '<div class="list">' + ((data || []).map(a => { const p = a.agencies_private || {};
+      return `<div class="panel"><h2>${esc(a.name)} <span class="tag">${esc(a.status)}</span> ${a.subscription_active ? '<span class="tag" style="--c:var(--teal-12)">מנוי פעיל</span>' : ''}</h2>
+      <dl class="kv"><dt>סוג</dt><dd>${esc(a.agency_type)}</dd><dt>נציג/ה</dt><dd>${esc(a.rep_role)}</dd><dt>ח.פ.</dt><dd>${esc(p.business_id)}</dd><dt>אתר</dt><dd>${esc(p.website)}</dd><dt>מייל עבודה</dt><dd>${esc(p.rep_work_email)}</dd><dt>עבודות</dt><dd>${esc(p.past_work_links)}</dd></dl>
+      <div class="row">${a.status !== 'approved' ? `<button class="btn btn-gold btn-sm" data-aok="${a.id}">אישור הסוכנות</button>` : ''}
+      <button class="btn btn-line btn-sm" data-asub="${a.id}" data-v="${!a.subscription_active}">${a.subscription_active ? 'סימון מנוי לא פעיל' : 'סימון מנוי פעיל'}</button>
+      ${a.status === 'approved' ? `<button class="btn btn-danger btn-sm" data-asus="${a.id}">השעיה</button>` : ''}</div></div>`; }).join('') || '<p class="empty">אין סוכנויות.</p>') + '</div>';
+    $$('[data-aok]').forEach(b => b.onclick = async () => { if (await act(sb.from('agencies').update({ status: 'approved' }).eq('id', b.dataset.aok), 'הסוכנות אושרה')) refresh('ag'); });
+    $$('[data-asub]').forEach(b => b.onclick = async () => { if (await act(sb.from('agencies').update({ subscription_active: b.dataset.v === 'true' }).eq('id', b.dataset.asub), 'עודכן')) refresh('ag'); });
+    $$('[data-asus]').forEach(b => b.onclick = async () => { if (await act(sb.from('agencies').update({ status: 'suspended' }).eq('id', b.dataset.asus), 'הושעתה')) refresh('ag'); });
+  }
+
+  // inline confirm / note (the viewer frame may block native dialogs)
+  function confirmAction(msg, btn) {
+    if (btn.dataset.armed) return true;
+    btn.dataset.armed = '1'; const t = btn.textContent; btn.textContent = 'לחיצה נוספת לאישור'; toast(msg);
+    setTimeout(() => { delete btn.dataset.armed; btn.textContent = t; }, 4000); return false;
+  }
+  function prompt2(btn) {
+    const box = btn.closest('.panel'); let inp = $('.note-in', box);
+    if (!inp) { btn.closest('.row').insertAdjacentHTML('beforebegin', '<div class="fld" style="margin-top:10px"><label>הערה (תישלח למשתמש/ת)</label><input class="note-in" type="text" maxlength="300"></div>'); toast('כתבו הערה ולחצו שוב.'); return null; }
+    return inp.value.trim();
+  }
+  const refresh = t => counts().then(() => show(t));
+
+  (async () => {
+    M = await requireLogin();
+    if (!M.admin) { V.innerHTML = '<div class="panel"><h2>אין הרשאה</h2><p class="sub">העמוד הזה לצוות SetMatch בלבד.</p></div>'; return; }
+    R = await ref(); await counts(); show('acc');
+  })().catch(() => {});
+}
+</script>

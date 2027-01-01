@@ -1,0 +1,52 @@
+<title>הצעת עבודה · SetMatch</title>
+<!-- noindex -->
+<section class="section"><div class="wrap" style="max-width:860px" id="view"><p class="muted">טוען...</p></div></section>
+<script>
+{
+  const WEAR = { regular: 'לבוש רגיל', swimwear: 'בגדי ים', lingerie: 'הלבשה תחתונה' };
+  const id = new URLSearchParams(location.search).get('id');
+  (async () => {
+    const M = await requireLogin(), R = await ref(), V = $('#view');
+    const { data: j } = await sb.from('jobs').select('*').eq('id', id).maybeSingle();
+    if (!j) { V.innerHTML = '<div class="panel"><h2>ההצעה לא זמינה</h2><p class="sub">ייתכן שהיא נסגרה, פגה, או עדיין בבדיקה.</p><a class="btn btn-line" href="/jobs">ללוח הדרושים</a></div>'; return; }
+    const own = j.publisher === M.uid;
+    const defs = Object.fromEntries(R.attrs.map(d => [d.id, d]));
+    const req = (o, label) => Object.entries(o || {}).length ? `<h2 style="font-size:19px;margin-top:16px">${label}</h2><ul style="padding-inline-start:20px">${Object.entries(o).map(([k, v]) => `<li>${esc(defs[k]?.name_he || k)}: ${esc(defs[k] ? fmtAttr(defs[k], v) : v)}</li>`).join('')}</ul>` : '';
+    const { data: mine } = await sb.from('applications').select('id,status').eq('job_id', j.id).eq('applicant', M.uid).maybeSingle();
+    V.innerHTML = `<div class="panel">
+      <div class="chips">${j.roles.map(r => `<span class="tag" style="--c:${R.roleGrp[r] === 'pro' ? 'var(--teal-12)' : 'var(--gold-12)'}">${esc(R.roleName[r])}</span>`).join('')}${j.for_minors ? '<span class="tag badge-minor">לקטינים, בליווי הורה</span>' : ''}</div>
+      <h1 style="font-size:clamp(28px,4vw,38px);font-weight:800;margin-top:8px">${esc(j.title)}</h1>
+      <p class="muted">${esc(R.regionName[j.region] || '')}${j.shoot_city ? ', ' + esc(j.shoot_city) : ''}${j.shoot_date ? ' · ' + new Date(j.shoot_date).toLocaleDateString('he-IL') : ''}${j.budget ? ' · תקציב: ' + esc(j.budget) : ''}</p>
+      <p style="margin-top:10px"><b>לבוש בצילום: ${WEAR[j.wardrobe]}.</b> בקשה לכל דבר שלא נכתב כאן היא הפרה של כללי האתר, ומותר לעצור וללכת.</p>
+      ${j.description ? `<p style="margin-top:12px;white-space:pre-line">${esc(j.description)}</p>` : ''}
+      ${req(j.requirements?.hard, 'חובה')}${req(j.requirements?.soft, 'עדיף')}
+      <div class="row" id="act"></div>
+      ${own ? '<div id="apps" style="margin-top:20px"></div>' : ''}
+    </div>`;
+    const act = $('#act');
+    if (own) {
+      act.innerHTML = `<span class="tag">${({ pending: 'בבדיקה', approved: 'פורסמה', rejected: 'לא אושרה', closed: 'נסגרה', expired: 'פגה' })[j.status]}</span>`;
+      const { data: apps } = await sb.from('applications').select('id,status,note,applicant,created_at').eq('job_id', j.id);
+      $('#apps').innerHTML = `<h2 style="font-size:20px;font-weight:800">מועמדויות (${(apps || []).length})</h2><div class="list">` + (apps || []).map(a => `<div class="item"><div><p>${esc(a.note) || '<span class="muted">בלי הערה</span>'}</p><small class="muted">${new Date(a.created_at).toLocaleDateString('he-IL')} · ${esc(a.status)}</small></div>
+        <div class="row" style="margin:0"><button class="btn btn-sm btn-line" data-a="${a.id}" data-s="shortlisted">לרשימה הקצרה</button><button class="btn btn-sm btn-danger" data-a="${a.id}" data-s="declined">לא מתאים</button></div></div>`).join('') + '</div>';
+      $$('#apps [data-a]').forEach(b => b.onclick = async () => {
+        const { error } = await sb.from('applications').update({ status: b.dataset.s }).eq('id', b.dataset.a);
+        toast(error ? errText(error) : 'עודכן', error ? 'err' : 'ok');
+      });
+      return;
+    }
+    if (mine) { act.innerHTML = `<span class="tag" style="--c:var(--teal-12)">הגשת מועמדות ✓</span>`; return; }
+    if (M.acc?.verification !== 'approved') { act.innerHTML = '<p class="hint">הגשת מועמדות אפשרית אחרי שהחשבון שלך אושר.</p>'; return; }
+    act.innerHTML = `<div class="fld" style="flex:1;min-width:240px"><label for="note">כמה מילים למפרסמ/ת <small>(רשות)</small></label><textarea id="note" maxlength="600"></textarea></div>
+      <label class="check" style="flex-basis:100%"><input type="checkbox" id="hon"> כל הניסיון והפרטים שסימנתי בכרטיס נכונים.</label>
+      <button class="btn btn-gold" id="apply">הגשת מועמדות</button><p class="err" id="e" role="alert"></p>`;
+    $('#apply').onclick = async () => {
+      if (!$('#hon').checked) return ($('#e').textContent = 'צריך לאשר את הצהרת האמת.');
+      $('#apply').disabled = true;
+      const { error } = await sb.from('applications').insert({ job_id: j.id, applicant: M.uid, note: $('#note').value.trim() });
+      if (error) { $('#apply').disabled = false; return ($('#e').textContent = errText(error)); }
+      act.innerHTML = '<span class="tag" style="--c:var(--teal-12)">הגשת מועמדות ✓</span>'; toast('המועמדות נשלחה.');
+    };
+  })().catch(() => {});
+}
+</script>

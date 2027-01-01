@@ -1,0 +1,303 @@
+<title>הרשמה · SetMatch</title>
+<!-- noindex -->
+<section class="page-hero"><div class="wrap"><h1>הרשמה ל-SetMatch</h1><p>כל מי שבאתר הוא אדם שעבר אימות. ככה שומרים על כולם.</p></div></section>
+<section class="section"><div class="wrap" style="max-width:860px">
+  <ol class="steps" id="steps"></ol>
+  <div id="view"><p class="muted">טוען...</p></div>
+</div></section>
+<script>
+{
+  let M, R, P, CARD, PRIV, AG, step = 0;
+  const view = $('#view');
+  const STEPS_P = ['סוג הרישום', 'פרטים ואימות', 'פרטים מקצועיים', 'תמונות', 'שליחה'];
+  const STEPS_A = ['סוג הרישום', 'פרטים ואימות', 'פרטי הסוכנות', 'שליחה'];
+  const isAgency = () => M.acc.account_type === 'agency';
+  const steps = () => isAgency() ? STEPS_A : STEPS_P;
+  function paintSteps() {
+    $('#steps').innerHTML = steps().map((s, i) => `<li${i === step ? ' aria-current="step"' : ''}${i < step ? ' class="done"' : ''}>${i + 1}. ${s}</li>`).join('');
+  }
+  async function load() {
+    M = await requireLogin(); await me(true); M = await me();
+    R = await ref();
+    const [p, c, cp, ag] = await Promise.all([
+      sb.from('accounts_private').select('*').eq('id', M.uid).maybeSingle(),
+      sb.from('cards').select('*').eq('owner', M.uid).maybeSingle(),
+      sb.from('cards_private').select('*').eq('owner', M.uid).maybeSingle(),
+      sb.from('agencies').select('*').eq('rep', M.uid).maybeSingle(),
+    ]);
+    P = p.data || {}; CARD = c.data; PRIV = cp.data; AG = ag.data;
+  }
+  function go(i) { step = i; paintSteps(); [s0, s1, isAgency() ? sAgency : s2, isAgency() ? sSubmit : s3, sSubmit][i](); scrollTo({ top: 0 }); }
+
+  // already submitted
+  function done() {
+    $('#steps').innerHTML = '';
+    const v = M.acc.verification;
+    view.innerHTML = `<div class="panel"><h2>${v === 'approved' ? 'החשבון אושר 🎉' : 'ההרשמה נשלחה'}</h2>
+      <p class="sub">${v === 'approved' ? 'אפשר להתחיל: המאגר, לוח הדרושים והאזור האישי פתוחים.' : 'הצוות שלנו בודק את הפרטים ואת מסמכי האימות, בדרך כלל תוך יום-יומיים. נעדכן במייל. אחרי האישור, מסמכי האימות נמחקים.'}</p>
+      <div class="row"><a class="btn btn-gold" href="/me">לאזור שלי</a><a class="btn btn-line" href="/directory">למאגר</a></div></div>`;
+  }
+
+  // step 0: type
+  function s0() {
+    view.innerHTML = `<div class="panel"><h2>מי נרשם/ת?</h2><p class="sub">אפשר לבחור פעם אחת. רישום סוכנות נפרד מרישום אישי.</p>
+      <div class="choice" role="radiogroup" aria-label="סוג הרישום">
+        <div><input type="radio" name="t" id="t1" value="personal"${!isAgency() ? ' checked' : ''}><label for="t1" style="--c:var(--gold);--t:var(--gold-12)"><b>רישום אישי</b>טאלנטים (מול המצלמה ועל הבמה) ובעלי מקצוע (מאחורי המצלמה). אפשר גם וגם. קטינים: רק דרך הורה.</label></div>
+        <div><input type="radio" name="t" id="t2" value="agency"${isAgency() ? ' checked' : ''}><label for="t2" style="--c:var(--dark);--t:var(--gray-15)"><b>סוכנות</b>נציג/ת סוכנות ליהוק, הפקה או תוכן. מגיל 18. מנוי בתשלום אחרי אישור.</label></div>
+      </div>
+      <div class="row"><button class="btn btn-gold" id="n">המשך</button></div><p class="err" id="e" role="alert"></p></div>`;
+    $('#n').onclick = async () => {
+      const t = $('input[name=t]:checked').value;
+      if (t !== M.acc.account_type) {
+        const { error } = await sb.from('accounts').update({ account_type: t }).eq('id', M.uid);
+        if (error) return ($('#e').textContent = errText(error));
+        M = await me(true);
+      }
+      go(1);
+    };
+  }
+
+  // step 1: personal details + identity documents
+  function s1() {
+    const fb = P.filled_by || 'self';
+    view.innerHTML = `<form class="panel" id="f" novalidate><h2>פרטים אישיים ואימות זהות</h2>
+      <p class="sub">🔒 הפרטים האלה פרטיים: רק את/ה והצוות רואים אותם. הם לא מופיעים בכרטיס.</p>
+      ${isAgency() ? '' : `<fieldset class="fld full" style="margin-bottom:14px"><legend>מי ממלא/ת את ההרשמה?</legend><div class="chips">
+        ${[['self', 'אני, מגיל 18'], ['parent', 'הורה של קטינ/ה'], ['guardian', 'אפוטרופוס/ית של קטינ/ה']].map(([v, l]) => `<label class="chip"><input type="radio" name="fb" value="${v}"${fb === v ? ' checked' : ''}><span>${l}</span></label>`).join('')}
+      </div></fieldset>`}
+      <div class="grid">
+        <div class="fld"><label for="fn">שם מלא <span class="who"></span></label><input id="fn" type="text" autocomplete="name" value="${esc(P.full_name)}" required></div>
+        <div class="fld"><label for="bd">תאריך לידה <span class="who"></span></label><input id="bd" type="date" value="${esc(P.birth_date)}" required></div>
+        <div class="fld"><label for="idn">מספר תעודת זהות <span class="who"></span></label><input id="idn" type="text" inputmode="numeric" maxlength="9" value="${esc(P.id_number)}" required></div>
+        <div class="fld"><label for="city">יישוב מגורים</label><input id="city" type="text" value="${esc(P.home_city)}" required><small class="hint">פרטי. בכרטיס מוצג רק האזור.</small></div>
+        <div class="fld self-only"><label for="ph">טלפון</label><input id="ph" type="tel" autocomplete="tel" value="${esc(P.phone)}" required></div>
+      </div>
+      <div class="grid guardian-only" style="margin-top:14px">
+        <div class="fld"><label for="gn">שם ההורה / האפוטרופוס/ית</label><input id="gn" type="text" value="${esc(P.guardian_name)}"></div>
+        <div class="fld"><label for="gid">ת"ז של ההורה / האפוטרופוס/ית</label><input id="gid" type="text" inputmode="numeric" maxlength="9" value="${esc(P.guardian_id_number)}"></div>
+        <div class="fld"><label for="gph">טלפון של ההורה / האפוטרופוס/ית</label><input id="gph" type="tel" value="${esc(P.guardian_phone)}"></div>
+      </div>
+      <h2 style="margin-top:24px">מסמכי אימות</h2>
+      <p class="sub" id="docsub"></p>
+      <div class="grid">
+        <div class="fld"><label for="d1" id="d1l"></label><input id="d1" type="file" accept="image/jpeg,image/png,application/pdf"></div>
+        <div class="fld"><label for="d2" id="d2l"></label><input id="d2" type="file" accept="image/jpeg,image/png"></div>
+        <div class="fld guardian-doc"><label for="d3">צו מינוי אפוטרופוס</label><input id="d3" type="file" accept="image/jpeg,image/png,application/pdf"></div>
+      </div>
+      <p class="hint" style="margin-top:8px">🔒 המסמכים נשמרים באחסון פרטי שרק הצוות רואה, לא נשלחים לשום שירות חיצוני, ונמחקים לגמרי אחרי האישור. עד 10MB לקובץ.</p>
+      <div style="margin-top:18px;display:grid;gap:10px">
+        <label class="check"><input type="checkbox" id="hon"${P.honesty_declared_at ? ' checked' : ''}> כל הפרטים שמילאתי נכונים.</label>
+        <label class="check"><input type="checkbox" id="terms"${P.terms_accepted_at ? ' checked' : ''}> קראתי ואני מסכימ/ה <a href="/safety" target="_blank">לכללי הבטיחות</a> ולתקנון.</label>
+        <label class="check"><input type="checkbox" id="mkt"${P.marketing_opt_in ? ' checked' : ''}> אשמח לקבל עדכונים ותוכן מקצועי במייל (רשות).</label>
+      </div>
+      <p class="err" id="e" role="alert"></p>
+      <div class="row"><button class="btn btn-line" type="button" id="b">חזרה</button><button class="btn btn-gold" type="submit" id="n">שמירה והמשך</button></div></form>`;
+    const paint = () => {
+      const v = $('input[name=fb]:checked')?.value || 'self', minor = v !== 'self';
+      $$('.who').forEach(w => (w.textContent = minor ? '(של הקטינ/ה)' : ''));
+      $$('.guardian-only').forEach(x => (x.hidden = !minor));
+      $$('.self-only').forEach(x => (x.hidden = minor));
+      $$('.guardian-doc').forEach(x => (x.hidden = v !== 'guardian'));
+      $('#docsub').textContent = minor ? 'מסמכי ההורה או האפוטרופוס/ית, לא של הקטינ/ה.' : 'שני צילומים ברורים.';
+      $('#d1l').textContent = minor ? 'צילום ת"ז של ההורה כולל ספח' : 'צילום ברור של תעודת הזהות';
+      $('#d2l').textContent = minor ? 'סלפי של ההורה עם הת"ז ליד הפנים' : 'סלפי עם תעודת הזהות ליד הפנים';
+    };
+    $$('input[name=fb]').forEach(r => r.addEventListener('change', paint)); paint();
+    $('#b').onclick = () => go(0);
+    $('#f').addEventListener('submit', async e => {
+      e.preventDefault(); const E = $('#e'); E.textContent = '';
+      const fbv = $('input[name=fb]:checked')?.value || 'self', minor = fbv !== 'self';
+      const row = {
+        filled_by: fbv, full_name: $('#fn').value.trim(), birth_date: $('#bd').value || null, id_number: $('#idn').value.trim() || null,
+        home_city: $('#city').value.trim(), phone: minor ? null : $('#ph').value.trim(),
+        guardian_name: minor ? $('#gn').value.trim() : null, guardian_id_number: minor ? $('#gid').value.trim() || null : null,
+        guardian_phone: minor ? $('#gph').value.trim() : null, marketing_opt_in: $('#mkt').checked,
+        honesty_declared_at: $('#hon').checked ? new Date().toISOString() : null, terms_accepted_at: $('#terms').checked ? new Date().toISOString() : null,
+      };
+      if (!row.full_name || !row.birth_date || !row.id_number || !row.home_city || (!minor && !row.phone)) return (E.textContent = 'חסרים פרטים חובה.');
+      if (minor && (!row.guardian_name || !row.guardian_id_number || !row.guardian_phone)) return (E.textContent = 'חסרים פרטי ההורה או האפוטרופוס/ית.');
+      if (!row.honesty_declared_at || !row.terms_accepted_at) return (E.textContent = 'צריך לאשר את הצהרת האמת ואת הכללים.');
+      const files = [['id', $('#d1').files[0]], ['selfie', $('#d2').files[0]], ['order', fbv === 'guardian' ? $('#d3').files[0] : null]];
+      const { data: existing } = await sb.storage.from('verification').list(M.uid).catch(() => ({ data: null }));
+      if (!P.verification_uploaded && files.slice(0, 2).some(([, f]) => !f)) return (E.textContent = 'צריך להעלות את שני מסמכי האימות.');
+      if (fbv === 'guardian' && !files[2][1] && !P.verification_uploaded) return (E.textContent = 'צריך להעלות צו מינוי אפוטרופוס.');
+      $('#n').disabled = true;
+      const { error } = await sb.from('accounts_private').update(row).eq('id', M.uid);
+      if (error) { $('#n').disabled = false; return (E.textContent = errText(error)); }
+      for (const [name, f] of files) {
+        if (!f) continue;
+        if (f.size > 10 * 1024 * 1024) { $('#n').disabled = false; return (E.textContent = 'קובץ גדול מ-10MB.'); }
+        const ext = (f.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
+        const { error: ue } = await sb.storage.from('verification').upload(`${M.uid}/${name}-${Date.now()}.${ext}`, f, { contentType: f.type });
+        if (ue) { $('#n').disabled = false; return (E.textContent = 'העלאת המסמך נכשלה. נסו שוב.'); }
+      }
+      P = { ...P, ...row, verification_uploaded: true };
+      sessionStorage.setItem('sm_docs_' + M.uid, '1');
+      M = await me(true); go(2);
+    });
+    if (sessionStorage.getItem('sm_docs_' + M.uid)) P.verification_uploaded = true;
+  }
+
+  // step 2: professional details (personal accounts) -> card + private attributes
+  function s2() {
+    const minor = M.acc.is_minor, cur = CARD || {}, priv = (PRIV && PRIV.attrs) || {};
+    const roles = R.roles.filter(r => !minor || r.grp === 'talent');
+    view.innerHTML = `<form class="panel" id="f" novalidate><h2>פרטים מקצועיים</h2>
+      <p class="sub">מה שתמלאו כאן בונה את הכרטיס ואת ההתאמות. מאפיין עם 🔒 משמש להתאמה בלבד ולא מוצג לאף אחד.</p>
+      <div class="grid">
+        <div class="fld"><label for="first">שם פרטי להצגה <span class="who">${minor ? '(של הקטינ/ה)' : ''}</span></label><input id="first" type="text" value="${esc(cur.first_name)}" required><small class="hint">בכרטיס מוצג שם פרטי בלבד.</small></div>
+        <div class="fld"><label for="reg">אזור</label><select id="reg" required><option value="">בחירה</option>${R.regions.map(r => `<option value="${r.id}"${cur.region === r.id ? ' selected' : ''}>${esc(r.name_he)}</option>`).join('')}</select></div>
+      </div>
+      <fieldset class="fld" style="margin-top:16px"><legend>טאלנט: מול המצלמה ועל הבמה</legend><div class="chips">${roles.filter(r => r.grp === 'talent').map(r => `<label class="chip"><input type="checkbox" name="role" value="${r.id}"${(cur.roles || []).includes(r.id) ? ' checked' : ''}><span>${esc(r.name_he)}</span></label>`).join('')}</div></fieldset>
+      ${minor ? '<p class="hint">מתחת לגיל 18 אפשר להירשם כטאלנט בלבד.</p>' : `<fieldset class="fld" style="margin-top:16px"><legend>בעל/ת מקצוע: מאחורי המצלמה</legend><div class="chips">${roles.filter(r => r.grp === 'pro').map(r => `<label class="chip"><input type="checkbox" name="role" value="${r.id}"${(cur.roles || []).includes(r.id) ? ' checked' : ''}><span>${esc(r.name_he)}</span></label>`).join('')}</div></fieldset>`}
+      <div id="attrs" style="margin-top:18px"></div>
+      <div class="fld" style="margin-top:16px"><label for="bio">קצת עליי <small>(רשות)</small></label><textarea id="bio" maxlength="800">${esc(cur.bio)}</textarea><small class="hint">בלי טלפון, מייל, קישורים או שם משתמש: כל הקשר עובר דרך האתר.</small></div>
+      <p class="err" id="e" role="alert"></p>
+      <div class="row"><button class="btn btn-line" type="button" id="b">חזרה</button><button class="btn btn-gold" type="submit" id="n">שמירה והמשך</button></div></form>`;
+    const paintAttrs = () => {
+      const sel = $$('input[name=role]:checked').map(i => i.value), g = grpOf(sel, R);
+      const scopes = new Set(['shared', ...(g === 'both' ? ['talent', 'pro'] : [g])]);
+      const keep = { ...(cur.attrs || {}), ...priv, ...readAttrs($('#attrs')) };
+      const list = R.attrs.filter(d => scopes.has(d.scope) && (!minor || d.allowed_minors));
+      $('#attrs').innerHTML = sel.length ? `<div class="grid">${list.map(d => attrField(d, keep[d.id], { group: g === 'pro' ? 'pro' : 'talent' })).join('')}</div>` : '<p class="muted">בחרו תפקיד כדי לראות את השדות שלו.</p>';
+    };
+    $$('input[name=role]').forEach(i => i.addEventListener('change', paintAttrs)); paintAttrs();
+    $('#b').onclick = () => go(1);
+    $('#f').addEventListener('submit', async e => {
+      e.preventDefault(); const E = $('#e'); E.textContent = '';
+      const sel = $$('input[name=role]:checked').map(i => i.value);
+      if (!$('#first').value.trim() || !$('#reg').value || !sel.length) return (E.textContent = 'צריך שם פרטי, אזור ולפחות תפקיד אחד.');
+      const all = readAttrs($('#attrs')), pub = {}, pri = {};
+      const missing = [];
+      for (const d of R.attrs) {
+        if (!$(`[data-attr="${d.id}"]`)) continue;
+        if (d.required && all[d.id] == null) missing.push(d.name_he);
+        if (all[d.id] != null) (d.is_public ? pub : pri)[d.id] = all[d.id];
+      }
+      if (missing.length) return (E.textContent = 'חסרים שדות חובה: ' + missing.join(', '));
+      $('#n').disabled = true;
+      const row = { owner: M.uid, first_name: $('#first').value.trim(), region: $('#reg').value, roles: sel, attrs: pub, bio: $('#bio').value.trim() };
+      const q = CARD ? sb.from('cards').update(row).eq('owner', M.uid).select().single() : sb.from('cards').insert(row).select().single();
+      const { data, error } = await q;
+      if (error) { $('#n').disabled = false; return (E.textContent = errText(error)); }
+      CARD = data;
+      const { error: pe } = await sb.from('cards_private').upsert({ owner: M.uid, attrs: pri });
+      if (pe) { $('#n').disabled = false; return (E.textContent = errText(pe)); }
+      PRIV = { attrs: pri }; go(3);
+    });
+  }
+
+  // step 3: photos (private storage; admin approves before anyone sees them)
+  async function s3() {
+    view.innerHTML = `<div class="panel"><h2>תמונות</h2>
+      <p class="sub">תמונת פרופיל ועד 12 תמונות. עדיפות לתמונות טבעיות ועדכניות: פנים, פרופיל וגוף מלא בבגדים רגילים, בלי פילטר. כל תמונה נבדקת לפני שמישהו רואה אותה.${M.acc.is_minor ? ' בכרטיס של קטינ/ה: בלי בגדי ים ובלי הלבשה תחתונה.' : ''}</p>
+      <div class="grid">
+        <div class="fld"><label for="av">תמונת פרופיל</label><input id="av" type="file" accept="image/jpeg,image/png,image/webp"></div>
+        <div class="fld"><label for="gal">תמונות נוספות</label><input id="gal" type="file" accept="image/jpeg,image/png,image/webp" multiple></div>
+      </div>
+      <div id="mine" class="chips" style="margin-top:14px"></div>
+      <p class="err" id="e" role="alert"></p>
+      <div class="row"><button class="btn btn-line" type="button" id="b">חזרה</button><button class="btn btn-gold" type="button" id="n">המשך</button></div></div>`;
+    const list = async () => {
+      const { data } = await sb.storage.from('media').list(M.uid, { limit: 20 });
+      const files = (data || []).filter(f => f.name !== '.emptyFolderPlaceholder');
+      $('#mine').innerHTML = files.length ? files.map(f => `<span class="tag">${f.name.startsWith('avatar') ? 'פרופיל' : 'תמונה'} ✓</span>`).join('') : '<span class="muted">עוד לא הועלו תמונות.</span>';
+      return files;
+    };
+    await list();
+    const up = async (f, name) => {
+      if (f.size > 10 * 1024 * 1024) throw new Error('big');
+      const ext = (f.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const path = `${M.uid}/${name}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
+      const { error } = await sb.storage.from('media').upload(path, f, { contentType: f.type });
+      if (error) throw error;
+      return path;
+    };
+    $('#av').onchange = async e => {
+      try { const p = await up(e.target.files[0], 'avatar'); await sb.from('cards').update({ avatar_path: p }).eq('owner', M.uid); await list(); toast('תמונת הפרופיל הועלתה'); }
+      catch (err) { $('#e').textContent = err.message === 'big' ? 'קובץ גדול מ-10MB.' : 'ההעלאה נכשלה.'; }
+    };
+    $('#gal').onchange = async e => {
+      const fs = [...e.target.files].slice(0, 12);
+      try { for (const f of fs) await up(f, 'photo'); await list(); toast('התמונות הועלו'); }
+      catch (err) { $('#e').textContent = err.message === 'big' ? 'אחד הקבצים גדול מ-10MB.' : 'ההעלאה נכשלה.'; }
+    };
+    $('#b').onclick = () => go(2);
+    $('#n').onclick = async () => { const f = await list(); if (!f.some(x => x.name.startsWith('avatar'))) return ($('#e').textContent = 'צריך לפחות תמונת פרופיל.'); go(4); };
+  }
+
+  // agency step 2
+  async function sAgency() {
+    let priv = {};
+    if (AG) { const { data } = await sb.from('agencies_private').select('*').eq('agency_id', AG.id).maybeSingle(); priv = data || {}; }
+    const a = AG || {};
+    const kinds = ['פרסומות', 'טלוויזיה', 'קולנוע', 'קליפים', 'תוכן למותגים', 'תיאטרון', 'אירועים'];
+    view.innerHTML = `<form class="panel" id="f" novalidate><h2>פרטי הסוכנות</h2>
+      <p class="sub">הכרטיס של הסוכנות לא מופיע במאגר. הוא נפתח רק למי שרואה הצעה שלכם או שפניתם אליו.</p>
+      <div class="grid">
+        <div class="fld"><label for="an">שם הסוכנות</label><input id="an" type="text" value="${esc(a.name)}" required></div>
+        <div class="fld"><label for="at">סוג הסוכנות</label><select id="at" required>${[['casting', 'ליהוק'], ['production', 'הפקה'], ['content', 'תוכן']].map(([v, l]) => `<option value="${v}"${a.agency_type === v ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
+        <div class="fld"><label for="ar">התפקיד שלך בסוכנות</label><input id="ar" type="text" placeholder="למשל: מלהקת ראשית" value="${esc(a.rep_role)}" required></div>
+        <div class="fld"><label for="ay">שנות פעילות</label><input id="ay" type="number" min="0" max="50" value="${esc(a.years_active)}" required></div>
+        <div class="fld"><label for="bid">ח.פ. או ע.מ. 🔒</label><input id="bid" type="text" inputmode="numeric" value="${esc(priv.business_id)}" required></div>
+        <div class="fld"><label for="web">אתר או עמוד עסקי 🔒</label><input id="web" type="text" value="${esc(priv.website)}"></div>
+        <div class="fld"><label for="wm">מייל עבודה בדומיין של הסוכנות 🔒</label><input id="wm" type="email" value="${esc(priv.rep_work_email)}"><small class="hint">לאימות הקשר שלך לסוכנות. אפשר במקום זה מכתב הרשאה חתום.</small></div>
+        <div class="fld"><label for="pw2">קישורים לעבודות קודמות 🔒 <small>(לאימות בלבד)</small></label><input id="pw2" type="text" value="${esc(priv.past_work_links)}"></div>
+      </div>
+      <fieldset class="fld" style="margin-top:14px"><legend>סוגי הפקות</legend><div class="chips">${kinds.map(k => `<label class="chip"><input type="checkbox" name="pk" value="${k}"${(a.production_kinds || []).includes(k) ? ' checked' : ''}><span>${k}</span></label>`).join('')}</div></fieldset>
+      <fieldset class="fld" style="margin-top:14px"><legend>אזורי פעילות</legend><div class="chips">${R.regions.map(r => `<label class="chip"><input type="checkbox" name="rg" value="${r.id}"${(a.regions || []).includes(r.id) ? ' checked' : ''}><span>${esc(r.name_he)}</span></label>`).join('')}</div></fieldset>
+      <div class="fld" style="margin-top:14px"><label for="ab">קצת עלינו</label><textarea id="ab" maxlength="800">${esc(a.about)}</textarea><small class="hint">בלי פרטי קשר: פונים לסוכנות רק דרך הצעה.</small></div>
+      <p class="muted" style="margin-top:14px">מנוי סוכנות: 299 ₪ + מע"מ לחודש. לא גובים עכשיו: אחרי האישור נשלח קישור להפעלת המנוי.</p>
+      <p class="err" id="e" role="alert"></p>
+      <div class="row"><button class="btn btn-line" type="button" id="b">חזרה</button><button class="btn btn-gold" type="submit" id="n">שמירה והמשך</button></div></form>`;
+    $('#b').onclick = () => go(1);
+    $('#f').addEventListener('submit', async e => {
+      e.preventDefault(); const E = $('#e'); E.textContent = '';
+      const row = { rep: M.uid, name: $('#an').value.trim(), agency_type: $('#at').value, rep_role: $('#ar').value.trim(), years_active: Number($('#ay').value),
+        production_kinds: $$('input[name=pk]:checked').map(i => i.value), regions: $$('input[name=rg]:checked').map(i => i.value), about: $('#ab').value.trim() };
+      if (!row.name || !row.rep_role || !$('#bid').value.trim()) return (E.textContent = 'חסרים פרטים חובה.');
+      $('#n').disabled = true;
+      const q = AG ? sb.from('agencies').update(row).eq('id', AG.id).select().single() : sb.from('agencies').insert(row).select().single();
+      const { data, error } = await q;
+      if (error) { $('#n').disabled = false; return (E.textContent = errText(error)); }
+      AG = data;
+      const { error: pe } = await sb.from('agencies_private').upsert({ agency_id: AG.id, business_id: $('#bid').value.trim(), website: $('#web').value.trim(), rep_work_email: $('#wm').value.trim(), past_work_links: $('#pw2').value.trim() });
+      if (pe) { $('#n').disabled = false; return (E.textContent = errText(pe)); }
+      go(3);
+    });
+  }
+
+  // final step
+  function sSubmit() {
+    view.innerHTML = `<div class="panel"><h2>שליחה לאישור</h2>
+      <p class="sub">אחרי השליחה הצוות שלנו בודק את מסמכי האימות${isAgency() ? ' ואת פרטי הסוכנות' : ' ואת הכרטיס'}. הפרטים האישיים ננעלים, ושינוי בהם נעשה דרכנו.</p>
+      <ul style="margin:0 0 8px;padding-inline-start:20px;display:grid;gap:6px">
+        <li>אף אחד מטעמנו לא יבקש כסף על אודישן או על הרשמה.</li>
+        <li>לא עוברים לוואטסאפ או לטלפון לפני שפנייה אושרה.</li>
+        <li>מותר ורצוי להגיע לכל צילום עם מלווה.</li>
+      </ul>
+      <p class="err" id="e" role="alert"></p>
+      <div class="row"><button class="btn btn-line" type="button" id="b">חזרה</button><button class="btn btn-gold" type="button" id="n">שליחה לאישור</button></div></div>`;
+    $('#b').onclick = () => go(isAgency() ? 2 : 3);
+    $('#n').onclick = async () => {
+      $('#n').disabled = true;
+      if (!isAgency()) {
+        const { error } = await sb.from('cards').update({ status: 'pending' }).eq('owner', M.uid).in('status', ['draft', 'rejected']);
+        if (error) { $('#n').disabled = false; return ($('#e').textContent = errText(error)); }
+      }
+      const { error } = await sb.from('accounts').update({ verification: 'submitted' }).eq('id', M.uid);
+      if (error) { $('#n').disabled = false; return ($('#e').textContent = errText(error)); }
+      sessionStorage.removeItem('sm_docs_' + M.uid);
+      M = await me(true); done();
+    };
+  }
+
+  load().then(() => {
+    if (['submitted', 'approved'].includes(M.acc.verification)) return done();
+    if (M.acc.verification === 'more_info' || M.acc.verification === 'rejected') {
+      view.insertAdjacentHTML('beforebegin', `<p class="panel" style="margin-bottom:16px">${M.acc.verification === 'more_info' ? 'ביקשנו מסמך או פרט נוסף. עדכנו ושלחו שוב.' : 'ההרשמה לא אושרה. אפשר לתקן ולשלוח שוב, או לפנות אלינו.'}</p>`);
+    }
+    go(P.full_name ? (isAgency() ? (AG ? 3 : 2) : (CARD ? 3 : 2)) : 0);
+  }).catch(() => {});
+}
+</script>
