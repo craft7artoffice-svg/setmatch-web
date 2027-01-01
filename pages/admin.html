@@ -372,14 +372,74 @@ dl.kv dt{color:#5e5d5d}dl.kv dd{margin:0;font-weight:500}
     $$('[data-qno]').forEach(b => b.onclick = async () => { if (await act(sb.from('contact_requests').update({ status: 'rejected' }).eq('id', b.dataset.qno), 'הפנייה נחסמה')) refresh('req'); });
   }
 
+  let RF = 'open', RSEL = null;
+  const RACT = [['none', 'סגירה בלי פעולה', 'הדיווח לא מצדיק פעולה. נשמר בהיסטוריה של המשתמש.'], ['warn', 'אזהרה למשתמש', 'המשתמש יראה הודעת אזהרה עם הכלל שהופר, למשך 30 יום. אזהרה שנייה מובילה להסרה.'], ['hide', 'הסתרת התוכן', 'הכרטיס מוסתר, המודעה נסגרת או הפנייה נדחית, לפי מה שדווח.'], ['remove', 'הסרת המשתמש', 'פותח את חלון ההסרה בלשונית "משתמשים", עם סיבה למשתמש והערה פנימית.'], ['authority', 'העברה לגורם מוסמך', 'לחשש לפגיעה בקטין: תיעוד ופנייה למוקד 105 או למשטרה 100. הפרטים נשמרים.']];
+  const RTYPE = { card: 'כרטיס', job: 'מודעה', request: 'פנייה' };
+  const RSTAT = { approved: 'מאושר/ת', pending: 'בבדיקה', draft: 'טיוטה', rejected: 'נדחה', hidden: 'מוסתר', closed: 'נסגרה', expired: 'פגה', pending_admin: 'ממתינה לבדיקה', forwarded: 'הועברה', accepted: 'התקבלה', declined: 'נדחתה' };
+  const rst = v => esc(RSTAT[v] || v);
+  const ago = d => { const m = Math.round((Date.now() - new Date(d)) / 60000); return m < 60 ? `לפני ${Math.max(m, 1)} דק׳` : m < 1440 ? `לפני ${Math.round(m / 60)} שע׳` : m < 2880 ? 'אתמול' : `לפני ${Math.round(m / 1440)} ימים`; };
   async function rep() {
-    const { data } = await sb.from('reports').select('*').neq('status', 'closed').order('minor_concern', { ascending: false }).order('created_at');
-    V.innerHTML = '<div class="list">' + ((data || []).map(r => `<div class="panel"><h2>${r.minor_concern ? '<span class="flag">חשש לפגיעה בקטינ/ה · </span>' : ''}${esc(r.reason)}</h2>
-      <p class="muted">${esc(r.target_type)} · ${r.target_type === 'card' ? `<a href="/card?id=${r.target_id}" target="_blank">לכרטיס</a>` : r.target_type === 'job' ? `<a href="/job?id=${r.target_id}" target="_blank">למודעה</a>` : ''} · ${fmt(r.created_at)}</p>
-      ${r.details ? `<p style="white-space:pre-line">${esc(r.details)}</p>` : ''}
-      ${r.minor_concern ? '<p class="flag">נוהל: לחסום מיד ולדווח למשטרה ולמוקד 105.</p>' : ''}
-      <div class="row"><button class="btn btn-line btn-sm" data-pclose="${r.id}">סגירה</button></div></div>`).join('') || '<p class="empty">אין דיווחים פתוחים.</p>') + '</div>';
-    $$('[data-pclose]').forEach(b => b.onclick = async () => { if (await act(sb.from('reports').update({ status: 'closed' }).eq('id', b.dataset.pclose), 'נסגר')) refresh('rep'); });
+    const { data, error } = await sb.from('reports').select('*').order('minor_concern', { ascending: false }).order('created_at', { ascending: true }).limit(300);
+    if (error) { V.innerHTML = `<p class="err">${errText(error)}</p>`; return; }
+    const all = data || [];
+    const F = [['open', 'פתוחים', r => r.status !== 'closed'], ['urgent', 'דחופים', r => r.status !== 'closed' && r.minor_concern], ['in_review', 'בטיפול', r => r.status === 'in_review'], ['closed', 'סגורים', r => r.status === 'closed']];
+    const f = F.find(x => x[0] === RF) || F[0];
+    const list = all.filter(f[2]);
+    if (RF === 'closed') list.sort((x, y) => new Date(y.handled_at || y.updated_at) - new Date(x.handled_at || x.updated_at));
+    if (!list.some(r => r.id === RSEL)) RSEL = list[0]?.id || null;
+    const st = r => r.status === 'closed' ? ['טופל', 'var(--teal-12)'] : r.minor_concern ? ['דחוף', 'var(--dark)'] : r.status === 'in_review' ? ['בטיפול', 'var(--teal-12)'] : ['פתוח', 'var(--gray-15)'];
+    V.innerHTML = `<div class="ufilters" role="group" aria-label="סינון דיווחים">${F.map(([k, l, fn]) => `<button type="button" data-rf="${k}" aria-pressed="${k === RF}">${l}${k !== 'closed' ? ' · ' + all.filter(fn).length : ''}</button>`).join('')}</div>
+      <div class="ux"><aside>${list.map(r => { const [l, c] = st(r); return `<button type="button" data-rs="${r.id}" aria-current="${r.id === RSEL}"${r.minor_concern && r.status !== 'closed' ? ' class="rq-urgent"' : ''}><span><strong>${esc(r.reason)}</strong><small>${RTYPE[r.target_type] || ''} · ${ago(r.created_at)}</small></span><span class="st" style="background:${c};${c === 'var(--dark)' ? 'color:var(--white)' : ''}">${l}</span></button>`; }).join('') || '<p class="empty" style="padding:16px">אין דיווחים כאן.</p>'}</aside><section id="rd" style="display:flex;flex-direction:column;gap:14px"></section></div>`;
+    $$('[data-rf]').forEach(b => b.onclick = () => { RF = b.dataset.rf; RSEL = null; show('rep'); });
+    $$('[data-rs]').forEach(b => b.onclick = () => { RSEL = b.dataset.rs; $$('[data-rs]').forEach(x => x.setAttribute('aria-current', x === b)); rDetail(list.find(r => r.id === RSEL), all); });
+    if (RSEL) rDetail(list.find(r => r.id === RSEL), all);
+  }
+  async function rDetail(r, all) {
+    const D = $('#rd'); D.innerHTML = '<p class="muted">טוען...</p>';
+    const name = async id => { if (!id) return 'משתמש שנמחק'; const { data } = await sb.from('accounts_private').select('first_name,last_name,full_name').eq('id', id).maybeSingle(); return data ? (data.full_name || [data.first_name, data.last_name].filter(Boolean).join(' ')) || 'בלי שם' : 'בלי שם'; };
+    let content = '', link = '';
+    if (r.target_type === 'card') { const { data: c } = await sb.from('cards').select('first_name,status,is_minor').eq('id', r.target_id).maybeSingle(); content = c ? `כרטיס של ${esc(c.first_name)}${c.is_minor ? ' (קטינ/ה)' : ''} · ${rst(c.status)}` : 'הכרטיס כבר לא קיים'; link = `<a href="/card?id=${r.target_id}" target="_blank">לכרטיס</a>`; }
+    else if (r.target_type === 'job') { const { data: j } = await sb.from('jobs').select('title,status,for_minors').eq('id', r.target_id).maybeSingle(); content = j ? `מודעה: ${esc(j.title)}${j.for_minors ? ' (לקטינים)' : ''} · ${rst(j.status)}` : 'המודעה כבר לא קיימת'; link = `<a href="/job?id=${r.target_id}" target="_blank">למודעה</a>`; }
+    else { const { data: q } = await sb.from('contact_requests').select('message,status,card_id').eq('id', r.target_id).maybeSingle(); content = q ? `<span style="white-space:pre-line">"${esc(q.message)}"</span> · ${rst(q.status)}` : 'הפנייה כבר לא קיימת'; if (q) link = `<a href="/card?id=${q.card_id}" target="_blank">לכרטיס שקיבל את הפנייה</a>`; }
+    const [reporter, target, enf, acc] = await Promise.all([name(r.reporter), name(r.target_user),
+      r.target_user ? sb.from('account_enforcement').select('level,warn_count,last_warning_at,no_contact,probation').eq('id', r.target_user).maybeSingle() : { data: null },
+      r.target_user ? sb.from('accounts').select('verification').eq('id', r.target_user).maybeSingle() : { data: null }]);
+    const prev = all.filter(x => x.target_user && x.target_user === r.target_user && x.id !== r.id).length;
+    const e = enf.data, hist = e ? [e.warn_count ? `${e.warn_count} אזהרות` : '', e.level === 'removed' ? 'הוסר' : '', e.no_contact ? 'חסום לפניות' : '', e.probation ? 'בתקופת ניסיון' : ''].filter(Boolean).join(' · ') : '';
+    let A = r.action || (r.minor_concern ? 'authority' : 'hide');
+    const closed = r.status === 'closed';
+    D.innerHTML = `<div class="panel${r.minor_concern ? ' rp-urgent' : ''}">
+      <p class="muted" style="margin:0">R-${String(r.ref_no).padStart(4, '0')} · ${RTYPE[r.target_type] || ''} · התקבל ${ago(r.created_at)} (${fmt(r.created_at)})</p>
+      <h2 style="margin-top:4px">${esc(r.reason)}</h2>
+      ${r.minor_concern ? '<p class="rp-flag">דחוף · לטיפול מיידי. אם יש סכנה מיידית: משטרה 100. פגיעה ברשת: מוקד 105.</p>' : ''}
+      ${r.details ? `<p style="white-space:pre-line">"${esc(r.details)}"</p>` : '<p class="muted">המדווח/ת לא הוסיף/ה פירוט.</p>'}
+      <dl class="kv"><dt>מדווח/ת</dt><dd>${esc(reporter)} <small class="muted">(מוסתר מהצד השני)</small></dd>
+        <dt>ביקש/ה לחסום</dt><dd>${r.block_requested ? 'כן, החסימה כבר פעילה' : 'לא'}</dd>
+        <dt>התוכן שדווח</dt><dd>${content} ${link ? '· ' + link : ''}</dd>
+        <dt>המשתמש שדווח</dt><dd>${esc(target)}${acc.data ? ' · ' + esc(({ approved: 'מאומת', submitted: 'ממתין לאימות', unverified: 'לא מאומת', more_info: 'נדרש מידע', rejected: 'נדחה' })[acc.data.verification] || acc.data.verification) : ''}</dd>
+        <dt>דיווחים קודמים עליו</dt><dd>${prev}</dd>
+        <dt>היסטוריה</dt><dd>${hist || 'אין'}</dd></dl>
+    </div>
+    <div class="panel"><h2>טיפול</h2>
+      <div class="chips" role="radiogroup" aria-label="סוג הטיפול" id="ra">${RACT.map(([k, l]) => `<button type="button" class="ra-btn" role="radio" data-ra="${k}" aria-checked="${k === A}">${l}</button>`).join('')}</div>
+      <p class="muted" id="rh" style="margin-top:8px"></p>
+      <div class="fld" style="margin-top:12px"><label for="rn">הערה פנימית 🔒 <small>רק לצוות${r.minor_concern ? ' · חובה לפני סגירה' : ''}</small></label><textarea id="rn" rows="3" maxlength="2000" placeholder="מה נבדק ומה הוחלט">${esc(r.internal_note || '')}</textarea></div>
+      <div class="fld" style="margin-top:12px"><label for="rm">הודעה למדווח/ת <small>כללית, בלי פרטים על הצד השני</small></label><textarea id="rm" rows="2" maxlength="600">${esc(r.reporter_message || 'תודה על הדיווח. בדקנו ופעלנו בהתאם לכללים.')}</textarea></div>
+      <div class="row"><button class="btn btn-gold" type="button" id="rc">${closed ? 'עדכון' : 'שמירה וסגירת הדיווח'}</button>${closed ? '' : '<button class="btn btn-line" type="button" id="rw">בטיפול · אחזור לזה</button>'}</div>
+      <p class="muted" style="font-size:14px">כל פעולה נרשמת ביומן הניהול. דיווח על קטין לא נסגר בלי הערה פנימית.${closed && r.handled_at ? ' נסגר ב-' + fmt(r.handled_at) + '.' : ''}</p>
+    </div>`;
+    const paint = () => { $$('#ra [data-ra]').forEach(b => b.setAttribute('aria-checked', b.dataset.ra === A)); $('#rh').textContent = RACT.find(x => x[0] === A)[2]; };
+    paint();
+    $$('#ra [data-ra]').forEach(b => b.onclick = () => { A = b.dataset.ra; paint(); });
+    const save = async close => {
+      if (close && r.minor_concern && !$('#rn').value.trim()) return toast('בדיווח על קטין/ה צריך הערה פנימית לפני סגירה.', 'err');
+      const ok = await act(sb.rpc('admin_handle_report', { p_id: r.id, p_action: A, p_note: $('#rn').value.trim(), p_message: $('#rm').value.trim(), p_close: close }), close ? 'הדיווח נסגר' : 'נשמר. הדיווח בטיפול');
+      if (!ok) return;
+      if (A === 'remove' && r.target_user) { UF = 'active'; USEL = r.target_user; return show('users'); }
+      counts(); show('rep');
+    };
+    $('#rc').onclick = () => save(true);
+    $('#rw')?.addEventListener('click', () => save(false));
   }
 
   async function ag() {

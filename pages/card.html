@@ -22,16 +22,6 @@ dialog::backdrop{background:rgb(47 46 46/.6)}
   <p class="err" id="rq-e" role="alert"></p>
   <div class="row"><button class="btn btn-gold" id="rq-s" value="send">שליחה</button><button class="btn btn-line" value="cancel" formnovalidate>ביטול</button></div>
 </form></dialog>
-<dialog id="dlg-rep" aria-labelledby="rp-t"><form method="dialog" id="rp">
-  <h2 id="rp-t" style="font-size:22px;font-weight:800">דיווח</h2>
-  <p class="muted" style="margin:6px 0 12px">הדיווח אנונימי ומגיע רק לצוות SetMatch.</p>
-  <div class="fld"><label for="rp-r">סיבה</label><select id="rp-r" required>
-    <option value="">בחירה</option><option>פרטים או תמונות לא אמיתיים</option><option>בקשה לתשלום על אודישן</option>
-    <option>התבקשתי לעשות משהו שלא נכתב במודעה</option><option>פנייה או תוכן בעלי אופי מיני</option><option>ניסיון לעבור לקשר מחוץ לאתר</option><option>חשש לפגיעה בקטינ/ה</option><option>אחר</option></select></div>
-  <div class="fld" style="margin-top:12px"><label for="rp-d">פרטים <small>(רשות)</small></label><textarea id="rp-d" maxlength="1000"></textarea></div>
-  <p class="err" id="rp-e" role="alert"></p>
-  <div class="row"><button class="btn btn-dark" id="rp-s" value="send">שליחת דיווח</button><button class="btn btn-line" value="cancel" formnovalidate>ביטול</button></div>
-</form></dialog>
 <script>
 {
   const id = new URLSearchParams(location.search).get('id');
@@ -56,7 +46,7 @@ dialog::backdrop{background:rgb(47 46 46/.6)}
         <div id="lics"></div>
         <dl class="attrs">${rows.map(([k, v]) => `<div><dt>${esc(defs[k].name_he)}</dt><dd>${esc(fmtAttr(defs[k], v))}</dd></div>`).join('')}</dl>
         <div class="row">${own ? '<a class="btn btn-gold" href="/me">עריכת הכרטיס שלי</a>' :
-          `<button class="btn btn-gold" id="req" type="button">פנייה דרך SetMatch</button><button class="btn btn-line btn-sm" id="rep" type="button">דיווח</button>`}</div>
+          `<button class="btn btn-gold" id="req" type="button">פנייה דרך SetMatch</button><button class="btn btn-line btn-sm" id="rep" type="button">דיווח או חסימה</button>`}</div>
         ${!own && M.acc?.verification !== 'approved' ? '<p class="hint" style="margin-top:8px">פנייה אפשרית אחרי שהחשבון שלך אושר.</p>' : ''}
         <p class="hint" id="lockmsg" style="margin-top:8px" hidden></p>
         ${c.is_minor && !own ? '<p class="hint" style="margin-top:8px">פנייה לקטינ/ה נבדקת אצלנו ומגיעה להורה.</p>' : ''}
@@ -91,17 +81,7 @@ dialog::backdrop{background:rgb(47 46 46/.6)}
       if (error) return ($('#rq-e').textContent = errText(error));
       $('#dlg-req').close(); $('#rq-m').value = ''; toast('הפנייה נשלחה ותיבדק אצלנו לפני שתועבר.');
     });
-    $('#rep').onclick = () => { $('#rp-e').textContent = ''; $('#dlg-rep').showModal(); };
-    $('#rp').addEventListener('submit', async e => {
-      if (e.submitter?.value !== 'send') return;
-      e.preventDefault();
-      const reason = $('#rp-r').value; if (!reason) return ($('#rp-e').textContent = 'בחרו סיבה.');
-      $('#rp-s').disabled = true;
-      const { error } = await sb.from('reports').insert({ reporter: M.uid, target_type: 'card', target_id: c.id, reason, details: $('#rp-d').value.trim(), minor_concern: reason.includes('קטינ') });
-      $('#rp-s').disabled = false;
-      if (error) return ($('#rp-e').textContent = errText(error));
-      $('#dlg-rep').close(); toast('תודה. הדיווח הגיע לצוות.');
-    });
+    $('#rep').onclick = () => openReport('card', c.id, 'כרטיס: ' + c.first_name);
   })().catch(() => {});
 }
 </script>

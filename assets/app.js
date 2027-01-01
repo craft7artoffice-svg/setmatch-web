@@ -25,6 +25,10 @@ const ERR = {
   REASON_REQUIRED: 'צריך לכתוב סיבה שהמשתמש/ת יראה.',
   UNTIL_REQUIRED: 'בהחזרה עם הגבלות צריך לבחור תאריך סיום עתידי.',
   NOT_REMOVED: 'החשבון לא במצב הסרה.',
+  CONTACT_UNAVAILABLE: 'לא ניתן לשלוח פנייה לכרטיס הזה.',
+  TOO_MANY_REPORTS: 'שלחת הרבה דיווחים היום. אם זה דחוף, פנו למשטרה 100.',
+  REPORT_TOO_LONG: 'הפירוט ארוך מדי. עד 2,000 תווים.',
+  NOTE_REQUIRED: 'בדיווח על קטין/ה צריך הערה פנימית לפני סגירה.',
   CARD_INCOMPLETE: 'הפעולה הזו נפתחת כשהכרטיס מלא מספיק. אפשר להשלים אותו באזור האישי.',
   LICENSE_DECLARATION_REQUIRED: 'צריך לסמן את ההצהרה על הרישיון.',
   LICENSE_DOC_REQUIRED: 'צריך להעלות מסמך לרישיון.',
@@ -93,6 +97,13 @@ async function paintHeader() {
     const bar = document.createElement('div');
     bar.className = 'pendingbar';
     bar.innerHTML = '<div class="wrap">החשבון הוסר מהאתר. <a href="/removed">לפרטים ולבקשת חזרה</a></div>';
+    $('.hdr').after(bar);
+    return;
+  }
+  if (m.enf?.warning && !m.admin) {
+    const bar = document.createElement('div');
+    bar.className = 'pendingbar';
+    bar.innerHTML = '<div class="wrap">קיבלת אזהרה מצוות SetMatch: ' + esc(m.enf.warning.replace(/^אזהרה: /, '')) + '. <a href="/safety">לכללי הבטיחות</a> · הפרה נוספת עלולה להוביל להסרה.</div>';
     $('.hdr').after(bar);
     return;
   }
@@ -321,4 +332,45 @@ function licenseEditor(root, R, uid, mine, opts = {}) {
       return null;
     },
   };
+}
+
+// report dialog (canvas S10): card, job or request
+const REPORT_REASONS = {
+  card: ['הכרטיס מזויף או מתחזה', 'תוכן או פנייה בעלי אופי מיני', 'בקשת כסף או תשלום על אודישן', 'ניסיון לעבור לוואטסאפ או לטלפון', 'התנהגות פוגענית, הטרדה או איום', 'חשש לפגיעה בקטין/ה', 'אחר'],
+  job: ['המשרה מזויפת או מטעה', 'דורשים תשלום מהמועמדים', 'התנאים בפועל שונים מהמודעה', 'תוכן בעל אופי מיני', 'אפליה במודעה', 'חשש לפגיעה בקטין/ה', 'אחר'],
+  request: ['ניסיון לעבור לוואטסאפ או לטלפון', 'תוכן בעל אופי מיני', 'בקשת כסף', 'הטרדה או איום', 'התבקשתי לעשות משהו שלא נכתב במודעה', 'חשש לפגיעה בקטין/ה', 'אחר'],
+};
+function openReport(type, id, label) {
+  document.getElementById('dlg-report')?.remove();
+  const d = document.createElement('dialog');
+  d.id = 'dlg-report'; d.className = 'rpt'; d.setAttribute('aria-labelledby', 'rpt-t');
+  const canBlock = type !== 'job';
+  d.innerHTML = `<form method="dialog" novalidate>
+    <div class="rpt-h"><h2 id="rpt-t">דיווח לצוות SetMatch</h2><span class="rpt-ctx">${esc(label || '')}</span></div>
+    <p class="rpt-sub">הדיווח מגיע רק לצוות. הצד השני לא יודע מי דיווח. בודקים כל דיווח, ודיווח על חשש לפגיעה בקטין/ה מטופל קודם.</p>
+    <fieldset class="rpt-r"><legend>מה קרה?</legend>${REPORT_REASONS[type].map(r => `<label><input type="radio" name="rr" value="${esc(r)}"><span>${esc(r)}</span></label>`).join('')}</fieldset>
+    <div class="rpt-urgent" hidden><strong>הדיווח יסומן כדחוף ויטופל קודם</strong><span>אם יש סכנה מיידית לילד או לנער: משטרה 100. פגיעה ברשת: המוקד הלאומי להגנה על ילדים ברשת, 105.</span></div>
+    <div class="fld"><label for="rpt-d">מה עוד חשוב שנדע? <small>לא חובה · מתי, איפה, מה נאמר</small></label><textarea id="rpt-d" rows="3" maxlength="2000"></textarea></div>
+    ${canBlock ? '<label class="check"><input type="checkbox" id="rpt-b"> לא להציג לי יותר את המשתמש הזה, ולא לקבל ממנו פניות</label>' : ''}
+    <p class="rpt-tip">בסכנה מיידית, לפני הכל: משטרה 100.</p>
+    <p class="err" id="rpt-e" role="alert"></p>
+    <div class="row"><button class="btn btn-dark" type="submit" id="rpt-s">שליחת הדיווח</button><button class="btn btn-line" type="button" id="rpt-c">ביטול</button></div>
+  </form>`;
+  document.body.appendChild(d);
+  d.showModal();
+  d.querySelectorAll('input[name=rr]').forEach(i => i.addEventListener('change', () => { d.querySelector('.rpt-urgent').hidden = i.value !== 'חשש לפגיעה בקטין/ה'; }));
+  d.querySelector('#rpt-c').onclick = () => d.close();
+  d.querySelector('form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const reason = d.querySelector('input[name=rr]:checked')?.value, E = d.querySelector('#rpt-e');
+    if (!reason) return (E.textContent = 'בחרו מה קרה.');
+    d.querySelector('#rpt-s').disabled = true;
+    const block = !!d.querySelector('#rpt-b')?.checked;
+    const { data: no, error } = await sb.rpc('submit_report', { p_type: type, p_id: id, p_reason: reason, p_details: d.querySelector('#rpt-d').value.trim(), p_block: block });
+    if (error) { d.querySelector('#rpt-s').disabled = false; return (E.textContent = errText(error)); }
+    d.querySelector('form').innerHTML = `<div class="rpt-ok"><span aria-hidden="true">✓</span><h2>תודה, הדיווח התקבל</h2>
+      <p>מספר דיווח: <strong>R-${String(no).padStart(4, '0')}</strong>. אפשר לעקוב אחרי המצב באזור האישי, תחת "הדיווחים שלי". הצד השני לא יקבל שום הודעה על הדיווח.${block ? ' המשתמש נחסם, ולא תראו יותר אחד את השני.' : ''}</p>
+      <button class="btn btn-gold" type="button" id="rpt-x">סגירה</button></div>`;
+    d.querySelector('#rpt-x').onclick = () => { d.close(); if (block) location.href = type === 'card' ? '/directory' : location.href; };
+  });
 }

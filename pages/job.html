@@ -21,9 +21,11 @@
       ${j.description ? `<p style="margin-top:12px;white-space:pre-line">${esc(j.description)}</p>` : ''}
       ${req(j.requirements?.hard, 'חובה')}${req(j.requirements?.soft, 'עדיף')}
       <div class="row" id="act"></div>
+      ${own ? '' : '<p style="margin-top:14px"><button class="btn btn-line btn-sm" id="rep" type="button">דיווח על המודעה</button></p>'}
       ${own ? '<div id="apps" style="margin-top:20px"></div>' : ''}
     </div>`;
     const act = $('#act');
+    $('#rep')?.addEventListener('click', () => openReport('job', j.id, 'מודעה: ' + j.title));
     if (own) {
       act.innerHTML = `<span class="tag">${({ pending: 'בבדיקה', approved: 'פורסמה', rejected: 'לא אושרה', closed: 'נסגרה', expired: 'פגה' })[j.status]}</span>`;
       const { data: apps } = await sb.from('applications').select('id,status,note,applicant,created_at').eq('job_id', j.id);
