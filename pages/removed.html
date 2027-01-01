@@ -1,0 +1,73 @@
+<title>מצב החשבון · SetMatch</title>
+<!-- noindex -->
+<div class="jn-band" id="band"></div>
+<section class="jn-hero"><div class="jn-wrap" style="max-width:820px">
+  <span class="jn-kicker" id="kicker"></span>
+  <h1 id="title">מצב החשבון</h1>
+  <p id="lead"></p>
+</div></section>
+<div class="jn-wrap jn-body" style="max-width:820px">
+  <div id="view"><p class="muted">טוען...</p></div>
+</div>
+<script>
+{
+  const view = $('#view');
+  const fmt = d => d ? new Date(d).toLocaleDateString('he-IL') : '';
+  const head = (k, t, l, c, kk) => {
+    $('#kicker').textContent = k; $('#title').textContent = t; $('#lead').textContent = l;
+    $('#kicker').dataset.k = kk; document.documentElement.style.setProperty('--jn-accent', c);
+  };
+  async function paint() {
+    const M = await requireLogin();
+    const E = M.enf || { level: 'ok' };
+    if (E.level === 'removed') {
+      const reason = `<section class="jn-card"><h2 class="jn-h3">סיבת ההסרה</h2>
+        <p style="font-size:17px;line-height:1.7;margin:0">${esc(E.reason || '')}</p>
+        <p class="jn-note">הכרטיס לא מוצג לאף אחד. הפניות והמועמדויות שלך הוקפאו. אי אפשר לפתוח חשבון חדש עם אותה תעודת זהות או אותו מייל.</p></section>`;
+      if (E.appeal_at && E.decision === 'rejected') {
+        head('החשבון הוסר', 'הבקשה נבדקה', 'אחרי בדיקה, ההסרה נשארת בתוקף.', 'var(--dark)', 'agency');
+        view.innerHTML = reason + `<section class="jn-card"><h2 class="jn-h3">תשובת הצוות</h2><p style="margin:0;line-height:1.7">${esc(E.message || 'הבקשה לא אושרה.')}</p></section>`;
+      } else if (E.appeal_at) {
+        head('בקשת חזרה', 'הבקשה אצלנו', 'נעדכן במייל ובמסך הזה כשתהיה החלטה.', 'var(--teal)', 'pro');
+        view.innerHTML = reason + `<section class="jn-minor"><strong>✓ הבקשה נשלחה ב-${fmt(E.appeal_at)}</strong><span>הצוות יקרא אותה ויחליט. עד אז החשבון נשאר מוסר.</span></section>`;
+      } else if (E.allow_appeal) {
+        head('החשבון הוסר', 'החשבון שלך הוסר מהאתר', 'אפשר לקרוא את הסיבה ולבקש שנבדוק שוב.', 'var(--dark)', 'agency');
+        view.innerHTML = reason + `<form class="jn-card" id="f" style="border:2px solid var(--teal)" novalidate>
+          <h2 style="margin-bottom:6px">בקשה להחזיר את החשבון</h2>
+          <p class="jn-note" style="margin:0 0 14px">אפשר להסביר מה קרה, למה כדאי להחזיר אותך ומה ישתנה. הצוות יכול להחזיר את החשבון במלואו, להחזיר אותו עם הגבלות, או להשאיר את ההסרה.</p>
+          <div class="fld"><label for="ap" style="font-weight:700">ההסבר שלך</label><textarea id="ap" rows="6" maxlength="1000" style="border:1px solid var(--gray);border-radius:12px;padding:14px;font-size:16px;font-family:inherit;resize:vertical"></textarea><small class="hint">עד 1,000 תווים. בלי טלפון, מייל או קישורים.</small></div>
+          <label class="check" style="margin-top:14px"><input type="checkbox" id="ack"> אני מבינ/ה שאם החשבון יחזור, ייתכן שזה יהיה עם הגבלות לתקופה מסוימת</label>
+          <p class="err" id="e" role="alert"></p>
+          <div class="jn-foot"><span class="jn-note">אפשר לשלוח בקשה אחת. התשובה מגיעה במייל ובמסך הזה.</span><button class="jn-cta chunky" type="submit" id="n" style="background:var(--teal)">שליחת הבקשה</button></div>
+        </form>`;
+        $('#f').addEventListener('submit', async ev => {
+          ev.preventDefault(); const er = $('#e'); er.textContent = '';
+          if (!$('#ack').checked) return (er.textContent = 'צריך לסמן שהבנת.');
+          $('#n').disabled = true;
+          const { error } = await sb.rpc('submit_appeal', { p_text: $('#ap').value });
+          if (error) { $('#n').disabled = false; return (er.textContent = errText(error)); }
+          await me(true); paint();
+        });
+      } else {
+        head('החשבון הוסר', 'החשבון שלך הוסר מהאתר', 'בחשבון הזה לא ניתן לשלוח בקשת חזרה.', 'var(--dark)', 'agency');
+        view.innerHTML = reason;
+      }
+      return;
+    }
+    if (E.no_contact || E.probation) {
+      head('חזרה עם הגבלות', 'ברוכ/ה השב/ה', 'החשבון חזר לפעילות, עם כמה הגבלות לתקופה מוגבלת.', 'var(--gold)', 'talent');
+      let i = 0; const item = (t, d) => `<div style="display:flex;gap:12px;align-items:flex-start;padding:16px;border-radius:14px;background:var(--gold-12)"><strong style="flex:none">${++i}</strong><span><strong>${t}</strong> ${d}</span></div>`;
+      view.innerHTML = `<section class="jn-card" style="border:2px solid var(--gold);display:flex;flex-direction:column;gap:14px">
+        <h2 style="margin:0">ההגבלות שחלות עליך עד ${fmt(E.until)}</h2>
+        ${E.no_contact ? item('בלי שליחת פניות.', 'הכרטיס מופיע במאגר ואפשר להגיש מועמדות למשרות, אבל לא לפנות לכרטיסים אחרים.') : ''}
+        ${E.probation ? item('תקופת ניסיון תחת מעקב.', 'כל מועמדות ושינוי בכרטיס עוברים אישור של הצוות לפני שהם יוצאים.') : ''}
+        <p class="jn-note" style="margin:0">בסוף התקופה ההגבלות יורדות אוטומטית.${E.message ? ' הודעה מהצוות: "' + esc(E.message) + '"' : ''}</p>
+        <div><a class="jn-cta chunky" href="/me" style="display:inline-flex;text-decoration:none">לאזור שלי</a></div></section>`;
+      return;
+    }
+    head('', 'החשבון פעיל', 'אין הגבלות על החשבון.', 'var(--gold)', 'talent');
+    view.innerHTML = '<div class="jn-card"><a class="btn btn-gold" href="/me">לאזור שלי</a></div>';
+  }
+  paint().catch(() => {});
+}
+</script>

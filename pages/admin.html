@@ -15,6 +15,29 @@
 dl.kv{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:8px 0}
 dl.kv dt{color:#5e5d5d}dl.kv dd{margin:0;font-weight:500}
 .flag{color:#a3261f;font-weight:700}
+.ux{display:grid;grid-template-columns:300px 1fr;gap:20px;align-items:start;margin-top:16px}
+.ux aside{border:1px solid var(--gray-30);border-radius:18px;overflow:hidden;background:var(--white)}
+.ux aside button{display:flex;justify-content:space-between;gap:8px;align-items:center;width:100%;padding:14px 16px;border:0;border-bottom:1px solid var(--gray-15);background:var(--white);font:inherit;text-align:start;cursor:pointer}
+.ux aside button[aria-current=true]{background:var(--gold-12)}
+.ux aside small{display:block;color:#6b6a6a;font-size:13px}
+.st{padding:2px 10px;border-radius:999px;font-size:12px;font-weight:800;background:var(--gray-15);white-space:nowrap}
+.st.removed{background:rgb(47 46 46/.12)}.st.appeal{background:var(--teal-12)}.st.restricted{background:var(--gold-12)}
+.ufilters{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ufilters button{min-height:36px;padding:0 14px;border:1px solid var(--gray);border-radius:999px;background:var(--white);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.ufilters button[aria-pressed=true]{background:var(--dark);color:var(--white);border-color:var(--dark)}
+.uact{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.uact button{min-height:48px;padding:0 20px;border:2px solid var(--dark);border-radius:12px;background:var(--white);font:inherit;font-weight:800;cursor:pointer}
+.uact button[aria-pressed=true]{background:var(--dark);color:var(--white)}
+.uact button.ap[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:var(--dark)}
+.upanel{border:2px solid var(--dark);border-radius:18px;padding:24px;display:flex;flex-direction:column;gap:14px;background:var(--white)}
+.upanel.teal{border-color:var(--teal)}
+.upanel textarea,.upanel select,.upanel input[type=text],.upanel input[type=date]{border:1px solid var(--gray);border-radius:12px;padding:10px 12px;font:inherit;font-size:16px;background:var(--white)}
+.upanel .box{padding:14px 16px;border-radius:14px;background:var(--gray-15)}
+.upanel .box.t{background:var(--teal-12)}
+.opt{display:flex;gap:10px;align-items:center;padding:14px;border-radius:14px;border:1px solid var(--gray);cursor:pointer}
+.opt:has(input:checked){border:2px solid var(--teal)}
+.opt input[type=radio]{width:18px;height:18px;margin:0;accent-color:var(--teal)}
+@media (max-width:860px){.ux{grid-template-columns:1fr}}
 </style>
 <section class="page-hero"><div class="wrap"><h1>ניהול</h1><p>כל החלטה נרשמת ביומן הניהול.</p></div></section>
 <section class="section"><div class="wrap">
@@ -24,7 +47,7 @@ dl.kv dt{color:#5e5d5d}dl.kv dd{margin:0;font-weight:500}
 <script>
 {
   let R, M;
-  const TABS = [['acc', 'אימות זהות'], ['cards', 'כרטיסים'], ['rev', 'עדכוני כרטיס'], ['jobs', 'מודעות'], ['req', 'פניות'], ['rep', 'דיווחים'], ['ag', 'סוכנויות']];
+  const TABS = [['acc', 'אימות זהות'], ['cards', 'כרטיסים'], ['users', 'משתמשים'], ['rev', 'עדכוני כרטיס'], ['jobs', 'מודעות'], ['req', 'פניות'], ['rep', 'דיווחים'], ['ag', 'סוכנויות']];
   const V = $('#view');
   const fmt = d => d ? new Date(d).toLocaleString('he-IL') : '';
   const act = async (fn, ok) => { const { error } = await fn; toast(error ? errText(error) : ok, error ? 'err' : 'ok'); return !error; };
@@ -32,7 +55,8 @@ dl.kv dt{color:#5e5d5d}dl.kv dd{margin:0;font-weight:500}
   async function counts() {
     const q = (t, f) => f(sb.from(t).select('*', { count: 'exact', head: true })).then(r => r.count || 0);
     const n = await Promise.all([
-      q('accounts', x => x.eq('verification', 'submitted')), q('cards', x => x.eq('status', 'pending')), q('card_revisions', x => x.eq('status', 'pending')),
+      q('accounts', x => x.eq('verification', 'submitted')), q('cards', x => x.eq('status', 'pending')),
+      q('account_enforcement', x => x.eq('level', 'removed').not('appeal_at', 'is', null).is('decision', null)), q('card_revisions', x => x.eq('status', 'pending')),
       q('jobs', x => x.eq('status', 'pending')), q('contact_requests', x => x.eq('status', 'pending_admin')), q('reports', x => x.eq('status', 'open')), q('agencies', x => x.eq('status', 'pending')),
     ]);
     $('#tabs').innerHTML = TABS.map(([k, l], i) => `<button role="tab" data-t="${k}" aria-selected="false">${l}${n[i] ? `<b>${n[i]}</b>` : ''}</button>`).join('');
@@ -41,7 +65,7 @@ dl.kv dt{color:#5e5d5d}dl.kv dd{margin:0;font-weight:500}
   async function show(t) {
     $$('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t));
     V.innerHTML = '<p class="muted">טוען...</p>';
-    await ({ acc, cards, rev, jobs, req, rep, ag })[t]();
+    await ({ acc, cards, users, rev, jobs, req, rep, ag })[t]();
   }
 
   async function acc() {
@@ -118,6 +142,147 @@ dl.kv dt{color:#5e5d5d}dl.kv dd{margin:0;font-weight:500}
     });
     $$('[data-cno]').forEach(b => b.onclick = async () => { const n = prompt2(b); if (n === null) return; if (await act(sb.rpc('admin_set_card_status', { p_card: b.dataset.cno, p_state: 'rejected', p_note: n }), 'נדחה')) refresh('cards'); });
     $$('[data-chide]').forEach(b => b.onclick = async () => { const n = prompt2(b); if (n === null) return; if (await act(sb.rpc('admin_set_card_status', { p_card: b.dataset.chide, p_state: 'hidden', p_note: n }), 'הוסתר')) refresh('cards'); });
+  }
+
+
+  // users: removal, permanent deletion, appeals, restrictions (canvas S32)
+  let UF = 'active', USEL = null;
+  const REASONS = ['הפרה של כללי הבטיחות', 'ניסיון להעביר פרטי קשר מחוץ לאתר', 'פרטים או מסמכים לא נכונים', 'תוכן לא הולם בכרטיס', 'התנהגות פוגענית כלפי משתמש/ת אחר/ת'];
+  const FILTERS = [['active', 'פעילים'], ['pending', 'ממתינים'], ['rejected', 'נדחו'], ['hidden', 'מוסתרים'], ['restricted', 'עם הגבלות'], ['removed', 'הוסרו'], ['appeal', 'בקשות חזרה'], ['held', 'מועמדויות בבדיקה']];
+  const one = x => Array.isArray(x) ? x[0] : x;
+  const restrictedNow = e => e && e.level === 'ok' && (e.no_contact || e.probation) && (!e.restrict_until || new Date(e.restrict_until) > new Date());
+  function uState(a) {
+    const e = one(a.account_enforcement), c = one(a.cards);
+    if (e?.level === 'removed') return e.appeal_at && !e.decision ? ['appeal', 'בקשת חזרה'] : ['removed', 'הוסר'];
+    if (restrictedNow(e)) return ['restricted', 'עם הגבלות'];
+    if (['submitted', 'more_info', 'unverified'].includes(a.verification)) return ['', 'ממתין'];
+    if (a.verification === 'rejected' || c?.status === 'rejected') return ['', 'נדחה'];
+    if (c?.status === 'hidden') return ['', 'מוסתר'];
+    return ['', 'פעיל'];
+  }
+  function uMatch(a) {
+    const e = one(a.account_enforcement), c = one(a.cards), rem = e?.level === 'removed';
+    return ({
+      active: !rem && a.verification === 'approved' && !restrictedNow(e),
+      pending: !rem && ['submitted', 'more_info', 'unverified'].includes(a.verification),
+      rejected: !rem && (a.verification === 'rejected' || c?.status === 'rejected'),
+      hidden: !rem && c?.status === 'hidden',
+      restricted: restrictedNow(e),
+      removed: rem,
+      appeal: rem && !!e.appeal_at && !e.decision,
+    })[UF];
+  }
+  async function users() {
+    const bar = `<div class="ufilters" role="group" aria-label="סינון לפי מצב"><span style="font-size:14px;font-weight:700">מצב:</span>${FILTERS.map(([k, l]) => `<button type="button" data-uf="${k}" aria-pressed="${k === UF}">${l}</button>`).join('')}</div>`;
+    if (UF === 'held') return heldApps(bar);
+    const { data, error } = await sb.from('accounts').select('id,account_type,is_minor,verification,created_at,accounts_private(first_name,last_name,full_name,id_number,home_city),cards(id,status,first_name,roles,region),account_enforcement(*)').order('created_at', { ascending: false });
+    if (error) { V.innerHTML = bar + `<p class="err">${errText(error)}</p>`; return bindUF(); }
+    const list = (data || []).filter(a => a.id !== M.uid && uMatch(a));
+    if (!list.some(a => a.id === USEL)) USEL = list[0]?.id || null;
+    V.innerHTML = bar + `<div class="ux"><aside>${list.map(a => {
+      const p = one(a.accounts_private) || {}, c = one(a.cards), [cls, lab] = uState(a);
+      const kind = a.account_type === 'agency' ? 'נציג/ת סוכנות' : c?.roles?.length ? ({ talent: 'טאלנט', pro: 'בעל/ת מקצוע', both: 'טאלנט ובעל/ת מקצוע' })[grpOf(c.roles, R)] : 'בלי כרטיס';
+      return `<button type="button" data-us="${a.id}" aria-current="${a.id === USEL}"><span><strong>${esc(p.full_name || p.first_name || 'בלי שם')}</strong><small>${kind}${a.is_minor ? ' · קטינ/ה' : ''}</small></span><span class="st ${cls}">${lab}</span></button>`;
+    }).join('') || '<p class="empty" style="padding:16px">אין משתמשים במצב הזה.</p>'}</aside><section id="ud" style="display:flex;flex-direction:column;gap:14px"></section></div>`;
+    bindUF();
+    $$('[data-us]').forEach(b => b.onclick = () => { USEL = b.dataset.us; $$('[data-us]').forEach(x => x.setAttribute('aria-current', x === b)); uDetail(list.find(a => a.id === USEL)); });
+    if (USEL) uDetail(list.find(a => a.id === USEL));
+  }
+  function bindUF() { $$('[data-uf]').forEach(b => b.onclick = () => { UF = b.dataset.uf; USEL = null; show('users'); }); }
+
+  function uDetail(a, mode) {
+    const p = one(a.accounts_private) || {}, c = one(a.cards), e = one(a.account_enforcement), rem = e?.level === 'removed';
+    const hasAppeal = rem && e.appeal_at && !e.decision;
+    mode = mode || (hasAppeal ? 'appeal' : rem ? 'restore' : 'remove');
+    const cardTxt = c ? ({ approved: 'מאושר', pending: 'ממתין לאישור', draft: 'טיוטה', rejected: 'נדחה', hidden: 'מוסתר' })[c.status] : 'אין כרטיס';
+    const D = $('#ud');
+    D.innerHTML = `<div class="panel"><h2 style="font-size:24px">${esc(p.full_name || 'בלי שם')} <span class="hint" style="font-size:15px">· מוצג באתר: ${esc(c?.first_name || p.first_name || '—')}</span></h2>
+      <p class="sub" style="margin:6px 0 0">${a.account_type === 'agency' ? 'סוכנות' : 'רישום אישי'} · ${c?.region ? esc(R.regionName[c.region] || '') + ' · ' : ''}כרטיס: ${cardTxt} · ${({ approved: 'חשבון מאומת', submitted: 'ממתין לאימות', more_info: 'ממתין למסמך', rejected: 'אימות נדחה', unverified: 'לא השלים הרשמה' })[a.verification] || ''} · נרשם/ה ${fmt(a.created_at).split(',')[0]}</p>
+      ${restrictedNow(e) ? `<p class="hint" style="margin-top:8px">הגבלות עד ${new Date(e.restrict_until).toLocaleDateString('he-IL')}: ${[e.no_contact && 'בלי שליחת פניות', e.probation && 'תקופת ניסיון תחת מעקב'].filter(Boolean).join(' · ')}</p>` : ''}</div>
+      <div class="panel uact">
+        ${rem ? '' : `<button type="button" data-um="remove" aria-pressed="${mode === 'remove'}">הסרה מהאתר</button>`}
+        <button type="button" data-um="delete" aria-pressed="${mode === 'delete'}">מחיקה לצמיתות</button>
+        ${hasAppeal ? `<button type="button" class="ap" data-um="appeal" aria-pressed="${mode === 'appeal'}">בקשת חזרה · 1</button>` : rem ? `<button type="button" class="ap" data-um="restore" aria-pressed="${mode === 'restore'}">החזרה</button>` : ''}
+        <span class="hint">הסתרה זמנית של כרטיס נשארת בלשונית "כרטיסים"</span></div>
+      <div id="upan"></div>`;
+    $$('[data-um]').forEach(b => b.onclick = () => uDetail(a, b.dataset.um));
+    const P = $('#upan');
+    if (mode === 'remove') {
+      P.innerHTML = `<form class="upanel" id="uf" novalidate><div><h3 style="font-size:22px">הסרה מהאתר</h3>
+        <p class="hint" style="font-size:15px;line-height:1.6;margin-top:6px">הכרטיס יוצא מהמאגר מיד, והחשבון ננעל. הכרטיס והפרטים נשמרים עם סיבת ההסרה. אי אפשר להירשם שוב עם אותה תעודת זהות או אותו מייל, עד שמחליטים אחרת. פניות ומועמדויות פתוחות נסגרות.</p></div>
+        <div class="fld"><label for="ur" style="font-weight:700">סיבה שהמשתמש/ת יראה</label>
+          <select id="urp"><option value="">בחירת סיבה…</option>${REASONS.map(r => `<option>${r}</option>`).join('')}</select>
+          <textarea id="ur" rows="3" maxlength="500"></textarea><small class="hint">מוצג במסך החשבון. בלי פרטים על מי שדיווח.</small></div>
+        <div class="fld"><label for="un" style="font-weight:700">הערה פנימית לצוות 🔒</label><textarea id="un" rows="2" maxlength="1000" style="background:var(--gray-15)"></textarea><small class="hint">רק המנהלים רואים. נשמר ביומן הפעולות.</small></div>
+        <label class="check"><input type="checkbox" id="ua" checked> לאפשר למשתמש/ת לשלוח בקשת חזרה</label>
+        <div class="row" style="margin:0"><button class="btn btn-dark" type="submit" id="ugo">הסרה</button><span class="hint">אפשר לבטל בכל רגע דרך "החזרה"</span></div></form>`;
+      $('#urp').onchange = () => { if ($('#urp').value) $('#ur').value = $('#urp').value + '.'; };
+      $('#uf').onsubmit = async ev => {
+        ev.preventDefault();
+        if (!$('#ur').value.trim()) return toast(ERR.REASON_REQUIRED, 'err');
+        if (!confirmAction('לחיצה נוספת תסיר את החשבון מהאתר.', $('#ugo'))) return;
+        if (await act(sb.rpc('admin_remove_account', { p_account: a.id, p_reason: $('#ur').value.trim(), p_note: $('#un').value.trim() || null, p_allow_appeal: $('#ua').checked }), 'החשבון הוסר')) { UF = 'removed'; refresh('users'); }
+      };
+    } else if (mode === 'delete') {
+      P.innerHTML = `<form class="upanel" id="uf" novalidate><div><h3 style="font-size:22px">מחיקה לצמיתות</h3>
+        <p class="hint" style="font-size:15px;line-height:1.6;margin-top:6px">כל החשבון נמחק ולא ניתן לשחזר: כרטיס, פרטים אישיים, תמונות, מסמכים, פניות, משרות ומועמדויות. אותו אדם יוכל להירשם מחדש מאפס, עם אותו מייל ואותה תעודת זהות.</p></div>
+        <ul class="box" style="margin:0;list-style:none;display:grid;gap:8px" id="ucnt"><li>סופר מה יימחק…</li></ul>
+        <div class="fld"><label for="un" style="font-weight:700">סיבה (פנימית) 🔒</label><input type="text" id="un" maxlength="300"></div>
+        <div class="fld" style="max-width:260px"><label for="uc" style="font-weight:700">להקליד "מחיקה" לאישור</label><input type="text" id="uc" placeholder="מחיקה" autocomplete="off"></div>
+        <div><button class="btn btn-dark" type="submit" id="ugo">מחיקה לצמיתות</button></div></form>`;
+      (async () => {
+        const c2 = (t, col) => sb.from(t).select('*', { count: 'exact', head: true }).eq(col, a.id).then(r => r.count || 0);
+        const [m, v, rq, ap, jb] = await Promise.all([sb.storage.from('media').list(a.id, { limit: 100 }), sb.storage.from('verification').list(a.id, { limit: 100 }), c2('contact_requests', 'sender'), c2('applications', 'applicant'), c2('jobs', 'publisher')]);
+        const nm = (m.data || []).filter(f => f.name !== '.emptyFolderPlaceholder').length, nv = (v.data || []).filter(f => f.name !== '.emptyFolderPlaceholder').length;
+        $('#ucnt').innerHTML = `<li>נמחק: ${c ? 'כרטיס, ' : ''}${nm} תמונות, ${nv} מסמכי אימות, ${rq} פניות, ${ap} מועמדויות, ${jb} משרות</li><li>נשאר בלי שם: לחיצות יד וחוות דעת שכבר הושלמו, כדי שהצד השני לא יאבד אותן</li><li>נשאר ביומן הפעולות: שהחשבון נמחק, מתי ועל ידי מי</li>`;
+      })();
+      $('#uf').onsubmit = async ev => {
+        ev.preventDefault();
+        if ($('#uc').value.trim() !== 'מחיקה') return toast('צריך להקליד "מחיקה" כדי לאשר.', 'err');
+        $('#ugo').disabled = true;
+        for (const bucket of ['media', 'verification']) {
+          const { data: fs } = await sb.storage.from(bucket).list(a.id, { limit: 1000 });
+          const paths = (fs || []).map(f => a.id + '/' + f.name);
+          if (paths.length) { const { error } = await sb.storage.from(bucket).remove(paths); if (error) { $('#ugo').disabled = false; return toast('מחיקת הקבצים נכשלה. שום דבר לא נמחק מהחשבון.', 'err'); } }
+        }
+        if (await act(sb.rpc('admin_delete_account', { p_account: a.id, p_note: $('#un').value.trim() || null }), 'החשבון נמחק לצמיתות')) { USEL = null; refresh('users'); } else $('#ugo').disabled = false;
+      };
+    } else {
+      const minDate = new Date(Date.now() + 864e5).toISOString().slice(0, 10), def = new Date(Date.now() + 60 * 864e5).toISOString().slice(0, 10);
+      P.innerHTML = `<form class="upanel teal" id="uf" novalidate>
+        <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><h3 style="font-size:22px">${hasAppeal ? 'בקשת חזרה' : 'החזרת החשבון'}</h3><span class="hint">הוסר/ה ב-${fmt(e.removed_at).split(',')[0]}${hasAppeal ? ' · הבקשה נשלחה ב-' + fmt(e.appeal_at).split(',')[0] : ''}</span></div>
+        <div class="box"><strong>סיבת ההסרה:</strong> ${esc(e.user_reason || '')}${e.note ? `<br><span class="hint">הערה פנימית: ${esc(e.note)}</span>` : ''}</div>
+        ${hasAppeal ? `<div class="box t" style="font-size:16px;line-height:1.7"><strong style="display:block;margin-bottom:4px">מה המשתמש/ת כתב/ה:</strong>${esc(e.appeal_text)}</div>` : ''}
+        <fieldset class="fld" style="gap:10px"><legend style="font-weight:800;margin-bottom:10px">ההחלטה</legend>
+          <label class="opt"><input type="radio" name="dec" value="full"> החזרה מלאה, בלי הגבלות</label>
+          <div class="opt" style="flex-direction:column;align-items:stretch;gap:12px;cursor:default"><label style="display:flex;gap:10px;align-items:center;font-weight:700;cursor:pointer"><input type="radio" name="dec" value="limited" checked> החזרה עם הגבלות</label>
+            <div style="display:flex;flex-direction:column;gap:10px;padding-inline-start:28px">
+              <label class="check"><input type="checkbox" id="rc" checked><span><strong>בלי שליחת פניות</strong><br><span class="hint" style="font-size:14px">מופיע/ה במאגר ויכול/ה להגיש מועמדות, אבל לא פונה לכרטיסים אחרים</span></span></label>
+              <label class="check"><input type="checkbox" id="rp" checked><span><strong>תקופת ניסיון תחת מעקב</strong><br><span class="hint" style="font-size:14px">כל מועמדות עוברת אישור ידני לפני שהמפרסם/ת רואה אותה. פניות ושינויים בכרטיס נבדקים ממילא.</span></span></label>
+              <div class="fld" style="max-width:220px"><label for="ru" style="font-size:14px;font-weight:700">עד תאריך</label><input type="date" id="ru" min="${minDate}" value="${def}"></div></div></div>
+          ${hasAppeal ? '<label class="opt"><input type="radio" name="dec" value="reject"> דחיית הבקשה, ההסרה נשארת</label>' : ''}</fieldset>
+        <div class="fld"><label for="rm" style="font-weight:700">הודעה למשתמש/ת</label><textarea id="rm" rows="2" maxlength="500"></textarea></div>
+        <div><button class="btn btn-gold" type="submit" id="ugo" style="background:var(--teal);border-color:var(--teal)">שמירת ההחלטה</button></div></form>`;
+      $('#uf').onsubmit = async ev => {
+        ev.preventDefault();
+        const d = $('input[name=dec]:checked').value, msg = $('#rm').value.trim() || null;
+        if (d === 'reject') { if (await act(sb.rpc('admin_reject_appeal', { p_account: a.id, p_message: msg }), 'הבקשה נדחתה')) refresh('users'); return; }
+        const lim = d === 'limited', nc = lim && $('#rc').checked, pr = lim && $('#rp').checked;
+        if (lim && !nc && !pr) return toast('סמנו לפחות הגבלה אחת, או בחרו החזרה מלאה.', 'err');
+        const until = lim && $('#ru').value ? new Date($('#ru').value + 'T23:59:00').toISOString() : null;
+        if (await act(sb.rpc('admin_restore_account', { p_account: a.id, p_no_contact: nc, p_probation: pr, p_until: until, p_message: msg }), 'החשבון הוחזר')) { UF = lim ? 'restricted' : 'active'; refresh('users'); }
+      };
+    }
+  }
+
+  async function heldApps(bar) {
+    const { data } = await sb.from('applications').select('id,note,created_at,applicant,jobs(title)').eq('held', true).order('created_at');
+    V.innerHTML = bar + '<div class="list" style="margin-top:16px">' + ((data || []).map(x => `<div class="panel"><h2>${esc(one(x.jobs)?.title || 'משרה')}</h2>
+      <p class="sub">מועמדות בתקופת ניסיון · ${fmt(x.created_at)}</p><p>${esc(x.note)}</p>
+      <div class="row"><button class="btn btn-gold btn-sm" data-hok="${x.id}">אישור והעברה למפרסם/ת</button><button class="btn btn-danger btn-sm" data-hno="${x.id}">חסימה</button></div></div>`).join('') || '<p class="empty">אין מועמדויות שממתינות לבדיקה.</p>') + '</div>';
+    bindUF();
+    $$('[data-hok]').forEach(b => b.onclick = async () => { if (await act(sb.rpc('admin_release_application', { p_app: b.dataset.hok, p_approve: true }), 'המועמדות הועברה')) refresh('users'); });
+    $$('[data-hno]').forEach(b => b.onclick = async () => { if (await act(sb.rpc('admin_release_application', { p_app: b.dataset.hno, p_approve: false }), 'המועמדות נחסמה')) refresh('users'); });
   }
 
   async function rev() {

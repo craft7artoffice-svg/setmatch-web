@@ -18,6 +18,13 @@ const ERR = {
   MINOR_NEEDS_PARENT: 'מתחת לגיל 18 ההרשמה נעשית רק על ידי הורה או אפוטרופוס/ית.',
   MINOR_CANNOT_REGISTER_AGENCY: 'רישום סוכנות מגיל 18 בלבד.',
   MINOR_TALENT_ROLES_ONLY: 'מתחת לגיל 18 אפשר לבחור רק תפקידי טאלנט.',
+  ACCOUNT_REMOVED: 'תעודת הזהות שייכת לחשבון שהוסר מהאתר. אם זה החשבון שלך, אפשר להיכנס אליו עם המייל המקורי ולשלוח משם בקשת חזרה.',
+  RESTRICTED_NO_CONTACT: 'בתקופה הזו אי אפשר לשלוח פניות לכרטיסים. אפשר להגיש מועמדות למשרות.',
+  APPEAL_TOO_SHORT: 'ההסבר קצר מדי. כתבו כמה משפטים.',
+  APPEAL_TOO_LONG: 'ההסבר ארוך מדי. עד 1,000 תווים.',
+  REASON_REQUIRED: 'צריך לכתוב סיבה שהמשתמש/ת יראה.',
+  UNTIL_REQUIRED: 'בהחזרה עם הגבלות צריך לבחור תאריך סיום עתידי.',
+  NOT_REMOVED: 'החשבון לא במצב הסרה.',
   PERSONAL_DETAILS_LOCKED: 'הפרטים האישיים נעולים אחרי השליחה. לתיקון, פנו אלינו.',
   EDIT_VIA_REVISION: 'שינוי בכרטיס מאושר נשלח לאישור.',
   MINORS_REGULAR_WARDROBE_ONLY: 'בהצעה לקטינים אפשר לבחור רק לבוש רגיל.',
@@ -54,15 +61,17 @@ async function me(force) {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) return (_me = null);
   const uid = session.user.id;
-  const [{ data: acc }, { data: adm }] = await Promise.all([
+  const [{ data: acc }, { data: adm }, { data: enf }] = await Promise.all([
     sb.from('accounts').select('id,account_type,is_minor,verification').eq('id', uid).maybeSingle(),
     sb.rpc('is_admin'),
+    sb.rpc('my_enforcement'),
   ]);
-  return (_me = { uid, email: session.user.email, acc, admin: !!adm });
+  return (_me = { uid, email: session.user.email, acc, admin: !!adm, enf: enf || { level: 'ok' } });
 }
 async function requireLogin() {
   const m = await me();
   if (!m) { location.href = '/login?next=' + encodeURIComponent(location.pathname + location.search); throw new Error('redirect'); }
+  if (m.enf?.level === 'removed' && location.pathname !== '/removed') { location.href = '/removed'; throw new Error('redirect'); }
   return m;
 }
 
@@ -76,6 +85,20 @@ async function paintHeader() {
       '<a class="btn btn-gold" href="/me">האזור שלי</a><button class="btn btn-line" id="logout" type="button">יציאה</button>';
   });
   $('#logout')?.addEventListener('click', async () => { await sb.auth.signOut(); location.href = '/'; });
+  if (m.enf?.level === 'removed' && !m.admin) {
+    const bar = document.createElement('div');
+    bar.className = 'pendingbar';
+    bar.innerHTML = '<div class="wrap">החשבון הוסר מהאתר. <a href="/removed">לפרטים ולבקשת חזרה</a></div>';
+    $('.hdr').after(bar);
+    return;
+  }
+  if ((m.enf?.no_contact || m.enf?.probation) && !m.admin) {
+    const bar = document.createElement('div');
+    bar.className = 'pendingbar';
+    bar.innerHTML = '<div class="wrap">החשבון פעיל עם הגבלות עד ' + new Date(m.enf.until).toLocaleDateString('he-IL') + '. <a href="/removed">מה זה אומר</a></div>';
+    $('.hdr').after(bar);
+    return;
+  }
   if (m.acc && m.acc.verification !== 'approved' && !m.admin) {
     const bar = document.createElement('div');
     bar.className = 'pendingbar';

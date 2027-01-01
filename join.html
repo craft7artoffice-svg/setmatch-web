@@ -247,6 +247,13 @@
       }
       if (!ag) saveGroups();
       const { error } = await sb.from('accounts_private').update(row).eq('id', M.uid);
+      if (error && /ACCOUNT_REMOVED/.test(error.message || '')) {
+        $('#kicker').textContent = 'הרשמה'; $('#title').textContent = 'לא ניתן להירשם'; $('#lead').textContent = 'הפרטים שייכים לחשבון שהוסר.';
+        view.innerHTML = `<section class="jn-card"><h2>לא ניתן להשלים את ההרשמה</h2><p style="margin:0;font-size:16px;line-height:1.7">תעודת הזהות שייכת לחשבון שהוסר מהאתר. אם זה החשבון שלך, אפשר להיכנס אליו עם המייל המקורי ולשלוח משם בקשת חזרה.</p>
+          <div class="row" style="margin-top:16px"><button class="btn btn-dark" type="button" id="relog">כניסה עם המייל המקורי</button><a class="btn btn-line" href="/safety">כללי הבטיחות</a></div></section>`;
+        $('#relog').onclick = async () => { await sb.auth.signOut(); location.href = '/login'; };
+        return;
+      }
       if (error) { $('#n').disabled = false; return (E.textContent = errText(error)); }
       for (const [name, f] of files) {
         if (!f) continue;
