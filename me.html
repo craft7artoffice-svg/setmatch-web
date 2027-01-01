@@ -43,11 +43,6 @@
   const RS = { pending_admin: 'בבדיקה אצלנו', forwarded: 'הועברה', accepted: 'התקבלה', declined: 'נדחתה', rejected: 'לא אושרה' };
   (async () => {
     const M = await requireLogin(), R = await ref(), V = $('#view');
-    if (new URLSearchParams(location.search).get('reset')) {
-      V.innerHTML = `<form class="panel" id="pw"><h2>סיסמה חדשה</h2><div class="fld"><label for="np">סיסמה חדשה <small>(לפחות 8 תווים)</small></label><input id="np" type="password" minlength="8" autocomplete="new-password" required></div><p class="err" id="e"></p><div class="row"><button class="btn btn-gold">שמירה</button></div></form>`;
-      $('#pw').onsubmit = async e => { e.preventDefault(); const { error } = await sb.auth.updateUser({ password: $('#np').value }); if (error) return ($('#e').textContent = errText(error)); location.href = '/me'; };
-      return;
-    }
     $('#hi').textContent = M.email;
     const [card, sent, inbox, apps, jobs, revs] = await Promise.all([
       sb.from('cards').select('*').eq('owner', M.uid).maybeSingle(),

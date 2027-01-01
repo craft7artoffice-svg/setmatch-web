@@ -1,17 +1,13 @@
 <title>התחברות · SetMatch</title>
 <!-- noindex -->
-<section class="page-hero"><div class="wrap"><h1>התחברות</h1><p>קהילה סגורה: המאגר ולוח הדרושים פתוחים לרשומים בלבד.</p></div></section>
+<section class="page-hero"><div class="wrap"><h1>כניסה ל-SetMatch</h1><p>בלי סיסמה: שולחים לך קישור כניסה למייל.</p></div></section>
 <section class="section"><div class="wrap" style="max-width:560px">
-  <div class="panel">
-    <div class="choice" role="radiogroup" aria-label="מה לעשות" style="grid-template-columns:1fr 1fr;margin-bottom:18px">
-      <div><input type="radio" name="mode" id="m-in" value="in" checked><label for="m-in"><b>כבר רשומ/ה</b>התחברות</label></div>
-      <div><input type="radio" name="mode" id="m-up" value="up"><label for="m-up"><b>חדש/ה כאן</b>יצירת חשבון</label></div>
-    </div>
+  <div class="panel" id="box">
     <form id="f" novalidate>
-      <div class="fld"><label for="email">מייל</label><input id="email" type="email" autocomplete="email" required></div>
-      <div class="fld" style="margin-top:14px"><label for="pw">סיסמה <small>(לפחות 8 תווים)</small></label><input id="pw" type="password" autocomplete="current-password" minlength="8" required></div>
+      <div class="fld"><label for="email">מייל</label><input id="email" type="email" autocomplete="email" inputmode="email" required></div>
+      <p class="hint" style="margin-top:8px">רשומים כבר? הקישור מכניס אתכם. חדשים? הקישור פותח חשבון וממשיך להרשמה.</p>
       <p id="msg" class="err" role="alert" style="margin-top:12px"></p>
-      <div class="row"><button class="btn btn-gold" id="go" type="submit">התחברות</button><button class="btn btn-line btn-sm" id="forgot" type="button">שכחתי סיסמה</button></div>
+      <div class="row"><button class="btn btn-gold" id="go" type="submit">שלחו לי קישור כניסה</button></div>
     </form>
   </div>
   <p class="muted" style="margin-top:14px">מתחת לגיל 18? ההרשמה נעשית רק על ידי הורה או אפוטרופוס/ית, עם המייל שלו/ה.</p>
@@ -21,38 +17,19 @@
   const next = new URLSearchParams(location.search).get('next') || '/me';
   const safeNext = next.startsWith('/') && !next.startsWith('//') ? next : '/me';
   const f = $('#f'), go = $('#go'), msg = $('#msg');
-  const mode = () => $('input[name=mode]:checked').value;
-  $$('input[name=mode]').forEach(r => r.addEventListener('change', () => {
-    go.textContent = mode() === 'in' ? 'התחברות' : 'יצירת חשבון';
-    $('#pw').autocomplete = mode() === 'in' ? 'current-password' : 'new-password';
-    $('#forgot').hidden = mode() !== 'in'; msg.textContent = '';
-  }));
   sb.auth.getSession().then(({ data }) => { if (data.session) location.href = safeNext; });
+  sb.auth.onAuthStateChange((ev, session) => { if (session) location.href = safeNext; });
   f.addEventListener('submit', async e => {
-    e.preventDefault(); msg.textContent = '';
-    const email = $('#email').value.trim(), password = $('#pw').value;
-    if (!email || password.length < 8) { msg.textContent = 'צריך מייל וסיסמה של לפחות 8 תווים.'; return; }
-    go.disabled = true;
-    try {
-      if (mode() === 'in') {
-        const { error } = await sb.auth.signInWithPassword({ email, password });
-        if (error) throw error;
-        location.href = safeNext;
-      } else {
-        const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + '/join' } });
-        if (error) throw error;
-        if (data.session) location.href = '/join';
-        else { f.reset(); msg.className = 'muted'; msg.textContent = 'שלחנו מייל אישור. לחצו על הקישור במייל כדי להמשיך להרשמה.'; }
-      }
-    } catch (err) { msg.className = 'err'; msg.textContent = errText(err); }
-    go.disabled = false;
-  });
-  $('#forgot').addEventListener('click', async () => {
+    e.preventDefault(); msg.className = 'err'; msg.textContent = '';
     const email = $('#email').value.trim();
-    if (!email) { msg.textContent = 'כתבו קודם את המייל.'; return; }
-    const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + '/me?reset=1' });
-    msg.className = error ? 'err' : 'muted';
-    msg.textContent = error ? errText(error) : 'אם המייל רשום, נשלח אליו קישור לאיפוס.';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { msg.textContent = 'כתבו כתובת מייל תקינה.'; return; }
+    go.disabled = true;
+    const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + safeNext, shouldCreateUser: true } });
+    go.disabled = false;
+    if (error) { msg.textContent = errText(error); return; }
+    $('#box').innerHTML = `<h2>בדקו את המייל 📩</h2>
+      <p class="sub">שלחנו קישור כניסה אל <b dir="ltr">${esc(email)}</b>. לחיצה עליו מכניסה אתכם לאתר. הקישור תקף לזמן קצר ולשימוש אחד.</p>
+      <p class="hint">לא הגיע תוך כמה דקות? בדקו בתיקיית הספאם, או <a href="/login${location.search}">שלחו שוב</a>.</p>`;
   });
 }
 </script>

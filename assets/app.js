@@ -36,7 +36,7 @@ function errText(e) {
   if (m.includes('Email not confirmed')) return 'צריך לאשר את המייל קודם. חפשו אצלכם מייל מ-SetMatch.';
   if (m.includes('User already registered')) return 'המייל כבר רשום. אפשר להתחבר.';
   if (m.includes('Password should be')) return 'הסיסמה קצרה מדי: לפחות 8 תווים.';
-  if (m.includes('rate limit')) return 'יותר מדי ניסיונות. נסו שוב בעוד כמה דקות.';
+  if (m.includes('rate limit') || m.includes('security purposes')) return 'נשלחו יותר מדי קישורים. נסו שוב בעוד כמה דקות.';
   return 'משהו השתבש. נסו שוב.';
 }
 
