@@ -49,6 +49,10 @@ dl.kv dt{color:#5e5d5d}dl.kv dd{margin:0;font-weight:500}
     V.innerHTML = '<div class="list">' + ((data || []).map(a => {
       const p = a.accounts_private || {};
       return `<div class="panel" data-id="${a.id}"><h2>${esc(p.full_name)} ${a.is_minor ? '<span class="tag badge-minor">קטינ/ה</span>' : ''} ${a.account_type === 'agency' ? '<span class="tag" style="--c:var(--dark);color:#fff">סוכנות</span>' : ''}</h2>
+        <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin:8px 0">
+          <div class="fld"><label>שם פרטי</label><input type="text" data-fn="${a.id}" value="${esc(p.first_name || '')}"></div>
+          <div class="fld"><label>שם משפחה</label><input type="text" data-ln="${a.id}" value="${esc(p.last_name || '')}"></div>
+          <div class="fld" style="justify-content:flex-end"><button class="btn btn-line btn-sm" data-name="${a.id}">תיקון לפי התעודה</button></div></div>
         <dl class="kv"><dt>ת"ז</dt><dd>${esc(p.id_number)}</dd><dt>תאריך לידה</dt><dd>${esc(p.birth_date)}</dd><dt>יישוב</dt><dd>${esc(p.home_city)}</dd><dt>טלפון</dt><dd>${esc(p.phone)}</dd>
         <dt>מילא/ה</dt><dd>${({ self: 'בעצמו/ה', parent: 'הורה', guardian: 'אפוטרופוס/ית' })[p.filled_by] || ''}</dd>
         ${a.is_minor ? `<dt>הורה</dt><dd>${esc(p.guardian_name)} · ת"ז ${esc(p.guardian_id_number)} · ${esc(p.guardian_phone)}</dd>` : ''}
@@ -65,6 +69,10 @@ dl.kv dt{color:#5e5d5d}dl.kv dd{margin:0;font-weight:500}
         return f.name.endsWith('.pdf') ? `<a class="btn btn-line btn-sm" href="${s?.signedUrl}" target="_blank" rel="noopener">${esc(f.name)}</a>` : `<a href="${s?.signedUrl}" target="_blank" rel="noopener"><img src="${s?.signedUrl}" alt="${esc(f.name)}"></a>`;
       }))).join('') : '<span class="flag">אין מסמכים</span>';
     }
+    $$('[data-name]').forEach(b => b.onclick = async () => {
+      const id = b.dataset.name;
+      await act(sb.from('accounts_private').update({ first_name: $(`[data-fn="${id}"]`).value.trim(), last_name: $(`[data-ln="${id}"]`).value.trim() }).eq('id', id), 'השם תוקן. השם בכרטיס עודכן גם הוא.');
+    });
     $$('[data-ok]').forEach(b => b.onclick = async () => {
       if (!confirmAction('לאשר? המסמכים יימחקו לצמיתות אחרי האישור.', b)) return;
       const id = b.dataset.ok, { data: files } = await sb.storage.from('verification').list(id);

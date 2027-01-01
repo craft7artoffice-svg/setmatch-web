@@ -100,7 +100,8 @@
         ${[['self', 'אני, מגיל 18'], ['parent', 'הורה של קטינ/ה'], ['guardian', 'אפוטרופוס/ית של קטינ/ה']].map(([v, l]) => `<label class="chip"><input type="radio" name="fb" value="${v}"${fb === v ? ' checked' : ''}><span>${l}</span></label>`).join('')}
       </div></fieldset>`}
       <div class="grid">
-        <div class="fld"><label for="fn">שם מלא בעברית, כמו בתעודת הזהות <span class="who"></span></label><input id="fn" type="text" autocomplete="name" value="${esc(P.full_name)}" required><small class="hint">מהשם הזה נלקח השם הפרטי שמוצג בכרטיס.</small></div>
+        <div class="fld"><label for="fn">שם פרטי <span class="who"></span></label><input id="fn" type="text" autocomplete="given-name" lang="he" value="${esc(P.first_name)}" required><small class="hint">בעברית, בדיוק כמו בתעודת הזהות. זה השם שיוצג בכרטיס.</small></div>
+        <div class="fld"><label for="ln">שם משפחה <span class="who"></span></label><input id="ln" type="text" autocomplete="family-name" lang="he" value="${esc(P.last_name)}" required><small class="hint">בעברית, כמו בתעודת הזהות. לא מוצג בכרטיס.</small></div>
         <div class="fld"><label for="bd">תאריך לידה <span class="who"></span></label><input id="bd" type="date" value="${esc(P.birth_date)}" required></div>
         <div class="fld"><label for="idn">מספר תעודת זהות <span class="who"></span></label><input id="idn" type="text" inputmode="numeric" maxlength="9" value="${esc(P.id_number)}" required></div>
         <div class="fld"><label for="city">יישוב מגורים</label><input id="city" type="text" value="${esc(P.home_city)}" required><small class="hint">פרטי. בכרטיס מוצג רק האזור.</small></div>
@@ -142,13 +143,15 @@
       e.preventDefault(); const E = $('#e'); E.textContent = '';
       const fbv = $('input[name=fb]:checked')?.value || 'self', minor = fbv !== 'self';
       const row = {
-        filled_by: fbv, full_name: $('#fn').value.trim(), birth_date: $('#bd').value || null, id_number: $('#idn').value.trim() || null,
+        filled_by: fbv, first_name: $('#fn').value.trim(), last_name: $('#ln').value.trim(), birth_date: $('#bd').value || null, id_number: $('#idn').value.trim() || null,
         home_city: $('#city').value.trim(), phone: minor ? null : $('#ph').value.trim(),
         guardian_name: minor ? $('#gn').value.trim() : null, guardian_id_number: minor ? $('#gid').value.trim() || null : null,
         guardian_phone: minor ? $('#gph').value.trim() : null, marketing_opt_in: $('#mkt').checked,
         honesty_declared_at: $('#hon').checked ? new Date().toISOString() : null, terms_accepted_at: $('#terms').checked ? new Date().toISOString() : null,
       };
-      if (!row.full_name || !row.birth_date || !row.id_number || !row.home_city || (!minor && !row.phone)) return (E.textContent = 'חסרים פרטים חובה.');
+      const heb = /^[\u05D0-\u05EA\u05F3\u05F4'"\- ]+$/;
+      if (row.first_name && !heb.test(row.first_name) || row.last_name && !heb.test(row.last_name)) return (E.textContent = ERR.FULL_NAME_HEBREW);
+      if (!row.first_name || !row.last_name || !row.birth_date || !row.id_number || !row.home_city || (!minor && !row.phone)) return (E.textContent = 'חסרים פרטים חובה.');
       if (minor && (!row.guardian_name || !row.guardian_id_number || !row.guardian_phone)) return (E.textContent = 'חסרים פרטי ההורה או האפוטרופוס/ית.');
       if (!row.honesty_declared_at || !row.terms_accepted_at) return (E.textContent = 'צריך לאשר את הצהרת האמת ואת הכללים.');
       const files = [['id', $('#d1').files[0]], ['selfie', $('#d2').files[0]], ['order', fbv === 'guardian' ? $('#d3').files[0] : null]];
@@ -185,7 +188,7 @@
     view.innerHTML = `<form class="panel" id="f" novalidate><h2>פרטים מקצועיים</h2>
       <p class="sub">מה שתמלאו כאן בונה את הכרטיס ואת ההתאמות. מאפיין עם 🔒 משמש להתאמה בלבד ולא מוצג לאף אחד.</p>
       <div class="grid">
-        <div class="fld"><label for="first">שם פרטי להצגה <span class="who">${minor ? '(של הקטינ/ה)' : ''}</span></label><select id="first" required>${firstOpts(cur.first_name)}</select><small class="hint">נלקח מהשם שבתעודת הזהות. בכרטיס מוצג שם פרטי בלבד. שם פרטי משני מילים (למשל בת שבע)? בחרו באפשרות הארוכה.</small></div>
+        <div class="fld"><label for="first">שם פרטי להצגה <span class="who">${minor ? '(של הקטינ/ה)' : ''}</span></label><input id="first" type="text" value="${esc(P.first_name)}" readonly aria-readonly="true"><small class="hint">נלקח אוטומטית מהשם הפרטי שבתעודת הזהות.</small></div>
         <div class="fld"><label for="reg">אזור</label><select id="reg" required><option value="">בחירה</option>${R.regions.map(r => `<option value="${r.id}"${cur.region === r.id ? ' selected' : ''}>${esc(r.name_he)}</option>`).join('')}</select></div>
       </div>
       <fieldset class="fld" style="margin-top:16px"><legend>טאלנט: מול המצלמה ועל הבמה</legend><div class="chips">${roles.filter(r => r.grp === 'talent').map(r => `<label class="chip"><input type="checkbox" name="role" value="${r.id}"${(cur.roles || []).includes(r.id) ? ' checked' : ''}><span>${esc(r.name_he)}</span></label>`).join('')}</div></fieldset>
@@ -206,7 +209,7 @@
     $('#f').addEventListener('submit', async e => {
       e.preventDefault(); const E = $('#e'); E.textContent = '';
       const sel = $$('input[name=role]:checked').map(i => i.value);
-      if (!$('#first').value || !$('#reg').value || !sel.length) return (E.textContent = 'צריך שם פרטי, אזור ולפחות תפקיד אחד.');
+      if (!$('#reg').value || !sel.length) return (E.textContent = 'צריך אזור ולפחות תפקיד אחד.');
       const all = readAttrs($('#attrs')), pub = {}, pri = {};
       const missing = [];
       for (const d of R.attrs) {
@@ -216,7 +219,7 @@
       }
       if (missing.length) return (E.textContent = 'חסרים שדות חובה: ' + missing.join(', '));
       $('#n').disabled = true;
-      const row = { owner: M.uid, first_name: $('#first').value.trim(), region: $('#reg').value, roles: sel, attrs: pub, bio: $('#bio').value.trim() };
+      const row = { owner: M.uid, first_name: P.first_name, region: $('#reg').value, roles: sel, attrs: pub, bio: $('#bio').value.trim() };
       const q = CARD ? sb.from('cards').update(row).eq('owner', M.uid).select().single() : sb.from('cards').insert(row).select().single();
       const { data, error } = await q;
       if (error) { $('#n').disabled = false; return (E.textContent = errText(error)); }
@@ -337,7 +340,7 @@
     if (M.acc.verification === 'more_info' || M.acc.verification === 'rejected') {
       view.insertAdjacentHTML('beforebegin', `<p class="panel" style="margin-bottom:16px">${M.acc.verification === 'more_info' ? 'ביקשנו מסמך או פרט נוסף. עדכנו ושלחו שוב.' : 'ההרשמה לא אושרה. אפשר לתקן ולשלוח שוב, או לפנות אלינו.'}</p>`);
     }
-    go(P.full_name ? (isAgency() ? (AG ? 3 : 2) : (CARD ? 3 : 2)) : 0);
+    go(P.first_name ? (isAgency() ? (AG ? 3 : 2) : (CARD ? 3 : 2)) : 0);
   }).catch(() => {});
 }
 </script>
