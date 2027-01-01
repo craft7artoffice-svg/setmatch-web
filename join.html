@@ -437,7 +437,8 @@
     if (M.acc.verification === 'more_info' || M.acc.verification === 'rejected') {
       view.insertAdjacentHTML('beforebegin', `<p class="panel" style="margin:24px 0 0">${M.acc.verification === 'more_info' ? 'ביקשנו מסמך או פרט נוסף. עדכנו ושלחו שוב.' : 'ההרשמה לא אושרה. אפשר לתקן ולשלוח שוב, או לפנות אלינו.'}</p>`);
     }
-    go(P.first_name ? (isAgency() ? (AG ? 3 : 2) : (CARD ? 3 : 2)) : 1);
+    const docsDone = !!sessionStorage.getItem('sm_docs_' + M.uid);
+    go(P.first_name && docsDone ? (isAgency() ? (AG ? 3 : 2) : (CARD ? 3 : 2)) : 1);
   }).catch(() => {});
 }
 </script>
