@@ -215,3 +215,7 @@ revoke all on function public.admin_remove_account(uuid, text, text, boolean), p
   public.admin_reject_appeal(uuid, text), public.admin_release_application(uuid, boolean), public.admin_delete_account(uuid, text) from public, anon;
 grant execute on function public.admin_remove_account(uuid, text, text, boolean), public.admin_restore_account(uuid, boolean, boolean, timestamptz, text),
   public.admin_reject_appeal(uuid, text), public.admin_release_application(uuid, boolean), public.admin_delete_account(uuid, text) to authenticated;
+
+-- field explanations shown under attribute labels
+alter table public.attribute_defs add column if not exists hint text;
+update public.attribute_defs set hint = 'באילו גילים אפשר להאמין לך על המסך? לא חייב להיות הגיל האמיתי. למשל: בת 28 שנראית צעירה יכולה למלא 22 עד 30. מלהקים מחפשים לפי גיל הדמות, והטווח הזה קובע לאילו משרות תקבל/י התאמה.' where id = 'playing_age';

@@ -136,7 +136,7 @@ const grpOf = (roles, R) => {
 function attrField(d, value, opts = {}) {
   const id = 'at_' + d.id, req = d.required && !opts.optional ? ' required' : '';
   const label = `<label for="${id}">${esc(d.name_he)}${d.unit ? ` <small>(${esc(d.unit)})</small>` : ''}${d.required ? '' : ' <small>(רשות)</small>'}</label>`;
-  const hint = !d.is_public ? '<small class="hint">🔒 פרטי: משמש להתאמה בלבד, לא מוצג לאף אחד</small>' : '';
+  const hint = (d.hint ? `<small class="hint">${esc(d.hint)}</small>` : '') + (!d.is_public ? '<small class="hint">🔒 פרטי: משמש להתאמה בלבד, לא מוצג לאף אחד</small>' : '');
   const k = d.kind;
   let options = d.options || [];
   if (d.options_by_group) options = d.options_by_group[opts.group === 'pro' ? 'pro' : 'talent'] || [];
