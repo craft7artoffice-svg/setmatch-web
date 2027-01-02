@@ -54,7 +54,7 @@ table.cmp{border-collapse:separate;border-spacing:0;width:100%;min-width:560px}
     if (l) u.searchParams.set('l', l); if (cmp && cmp.length) u.searchParams.set('cmp', cmp.join(','));
     history[push ? 'pushState' : 'replaceState'](null, '', u); paint();
   };
-  const colOf = c => grpOf(c.roles, R) === 'pro' ? 'var(--teal)' : 'var(--gold)';
+  const colOf = c => grpOf(c.roles, R) === 'pro' ? 'var(--gold)' : 'var(--gold)';
 
   const tabs = () => `<div class="sl-tabs" role="tablist" aria-label="הרשימות שלי">${SAVED.lists.map(l => `<button class="sl-tab" role="tab" type="button" data-l="${l.id}" aria-selected="${LIST && LIST.id === l.id}">${esc(l.name)} <small>${l.cards.length}</small></button>`).join('')}<button class="sl-tab add" type="button" id="sl-add">+ רשימה חדשה</button></div>
     <div class="sl-new" id="sl-new" hidden><label for="sl-n" class="sr">שם לרשימה חדשה</label><input id="sl-n" maxlength="60" placeholder="למשל: פרסומת קפה, מרץ"><button class="btn btn-gold btn-sm" type="button" id="sl-c">פתיחת הרשימה</button></div>

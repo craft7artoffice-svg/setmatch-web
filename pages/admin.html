@@ -11,7 +11,7 @@
 .media label{position:relative;display:block}
 .media img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:10px;border:3px solid transparent}
 .media input{position:absolute;top:6px;inset-inline-start:6px;width:22px;height:22px}
-.media input:checked+img{border-color:var(--teal)}
+.media input:checked+img{border-color:var(--gold)}
 dl.kv{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:8px 0}
 dl.kv dt{color:#5e5d5d}dl.kv dd{margin:0;font-weight:500}
 .flag{color:#a3261f;font-weight:700}
@@ -29,15 +29,15 @@ dl.kv dt{color:#5e5d5d}dl.kv dd{margin:0;font-weight:500}
 .uact{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .uact button{min-height:48px;padding:0 20px;border:2px solid var(--dark);border-radius:12px;background:var(--white);font:inherit;font-weight:800;cursor:pointer}
 .uact button[aria-pressed=true]{background:var(--dark);color:var(--white)}
-.uact button.ap[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:var(--dark)}
+.uact button.ap[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:var(--dark)}
 .upanel{border:2px solid var(--dark);border-radius:18px;padding:24px;display:flex;flex-direction:column;gap:14px;background:var(--white)}
-.upanel.teal{border-color:var(--teal)}
+.upanel.teal{border-color:var(--gold)}
 .upanel textarea,.upanel select,.upanel input[type=text],.upanel input[type=date]{border:1px solid var(--gray);border-radius:12px;padding:10px 12px;font:inherit;font-size:16px;background:var(--white)}
 .upanel .box{padding:14px 16px;border-radius:14px;background:var(--gray-15)}
 .upanel .box.t{background:var(--teal-12)}
 .opt{display:flex;gap:10px;align-items:center;padding:14px;border-radius:14px;border:1px solid var(--gray);cursor:pointer}
-.opt:has(input:checked){border:2px solid var(--teal)}
-.opt input[type=radio]{width:18px;height:18px;margin:0;accent-color:var(--teal)}
+.opt:has(input:checked){border:2px solid var(--gold)}
+.opt input[type=radio]{width:18px;height:18px;margin:0;accent-color:var(--gold)}
 @media (max-width:860px){.ux{grid-template-columns:1fr}}
 </style>
 <section class="page-hero"><div class="wrap"><h1>ניהול</h1><p>כל החלטה נרשמת ביומן הניהול.</p></div></section>
@@ -302,7 +302,7 @@ dl.kv dt{color:#5e5d5d}dl.kv dd{margin:0;font-weight:500}
               <div class="fld" style="max-width:220px"><label for="ru" style="font-size:14px;font-weight:700">עד תאריך</label><input type="date" id="ru" min="${minDate}" value="${def}"></div></div></div>
           ${hasAppeal ? '<label class="opt"><input type="radio" name="dec" value="reject"> דחיית הבקשה, ההסרה נשארת</label>' : ''}</fieldset>
         <div class="fld"><label for="rm" style="font-weight:700">הודעה למשתמש/ת</label><textarea id="rm" rows="2" maxlength="500"></textarea></div>
-        <div><button class="btn btn-gold" type="submit" id="ugo" style="background:var(--teal);border-color:var(--teal)">שמירת ההחלטה</button></div></form>`;
+        <div><button class="btn btn-gold" type="submit" id="ugo" style="background:var(--gold);border-color:var(--gold)">שמירת ההחלטה</button></div></form>`;
       $('#uf').onsubmit = async ev => {
         ev.preventDefault();
         const d = $('input[name=dec]:checked').value, msg = $('#rm').value.trim() || null;
@@ -351,7 +351,7 @@ dl.kv dt{color:#5e5d5d}dl.kv dd{margin:0;font-weight:500}
               <ul class="box" style="margin:0;padding:12px 16px;border-radius:14px;background:var(--gray-15);list-style:none;display:grid;gap:6px;font-size:15px">
                 <li>? השם ומספר ת"ז במסמך תואמים לחשבון · בדיקה בעין</li><li>? הדרגות שסומנו מופיעות במסמך</li><li>${daysTo(rows[0].expires_on) > 0 ? '✓' : '✗'} תאריך התפוגה עתידי</li></ul>
             </div></div>
-          <div class="row"><button class="btn btn-gold btn-sm" data-lok="${i}" style="background:var(--teal);border-color:var(--teal)">✓ אישור ומחיקת המסמך</button><button class="btn btn-line btn-sm" data-lmore="${i}">בקשת מסמך ברור יותר</button>
+          <div class="row"><button class="btn btn-gold btn-sm" data-lok="${i}" style="background:var(--gold);border-color:var(--gold)">✓ אישור ומחיקת המסמך</button><button class="btn btn-line btn-sm" data-lmore="${i}">בקשת מסמך ברור יותר</button>
             <select data-lwhy="${i}" aria-label="סיבת דחייה" style="min-height:40px;border:1px solid var(--gray);border-radius:10px;padding:0 8px;font:inherit"><option value="">סיבת דחייה…</option><option>המסמך לא קריא</option><option>השם לא תואם לחשבון</option><option>הרישיון פג תוקף</option><option>הדרגה לא מופיעה במסמך</option></select>
             <button class="btn btn-danger btn-sm" data-lno="${i}">דחייה</button></div></div>`;
       }).join('') || '<p class="empty">אין מסמכים שממתינים לבדיקה.</p>') + '</div>';
@@ -525,7 +525,7 @@ dl.kv dt{color:#5e5d5d}dl.kv dd{margin:0;font-weight:500}
       <div class="rv-row"><h2 style="font-size:20px;margin:0">בקשה להחלפת מייל · אימות מול הצוות</h2><span class="tag" style="--c:var(--gold-12)">${r.status === 'more_info' ? 'מחכה למסמך' : 'ממתינה'}</span></div>
       <div class="ac-two" style="margin-top:10px">
         <div class="ac-opt" style="--c:var(--gray-30);background:var(--gray-15)"><h3>החשבון הקיים</h3><ul><li>${esc(r.account.name)} · ת"ז ••••••${esc(r.account.id_tail || '')}</li><li>מייל: <span dir="ltr">${esc(r.account.email || '')}</span></li><li>נפתח ב-${new Date(r.account.created).toLocaleDateString('he-IL')}</li><li>${r.account.reviews} ביקורות · ${r.account.reports} דיווחים${r.account.level && r.account.level !== 'ok' ? ' · ' + esc(r.account.level) : ''}</li></ul></div>
-        <div class="ac-opt" style="--c:var(--teal);background:var(--teal-12)"><h3>הבקשה החדשה</h3><ul><li>מייל מבוקש: <span dir="ltr">${esc(r.new_email)}</span></li><li>נשלחה ב-${fmt(r.at)}</li><li>סיבה: ${r.reason ? '"' + esc(r.reason) + '"' : 'לא נכתבה'}</li></ul>
+        <div class="ac-opt" style="--c:var(--gold);background:var(--teal-12)"><h3>הבקשה החדשה</h3><ul><li>מייל מבוקש: <span dir="ltr">${esc(r.new_email)}</span></li><li>נשלחה ב-${fmt(r.at)}</li><li>סיבה: ${r.reason ? '"' + esc(r.reason) + '"' : 'לא נכתבה'}</li></ul>
           <div class="row">${r.u1 ? `<a class="btn btn-line btn-sm" href="${r.u1}" target="_blank" rel="noopener">צילום תעודה</a>` : ''}${r.u2 ? `<a class="btn btn-line btn-sm" href="${r.u2}" target="_blank" rel="noopener">סלפי</a>` : ''}</div></div></div>
       <p class="hint" style="margin-top:8px">משווים את התמונה והפרטים לחשבון הקיים. מאשרים רק כשברור שזה אותו אדם. אחרי האישור, החשבון הקיים עובר למייל החדש, והחשבון הריק של המבקש נמחק.</p>
       <div class="fld"><label for="emn-${r.id}">הערה <small>חובה בבקשת מסמך, דחייה או חסימה · המבקש רואה אותה בבקשת מסמך ובדחייה</small></label><input type="text" id="emn-${r.id}" maxlength="300"></div>

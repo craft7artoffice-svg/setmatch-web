@@ -2,55 +2,127 @@
 <!-- noindex -->
 <!-- nav:directory -->
 <style>
-.dir{display:grid;grid-template-columns:280px minmax(0,1fr);gap:24px;align-items:start}
-.filters{position:sticky;top:90px;display:grid;gap:14px}
-.seg{display:flex;border:1.5px solid var(--dark);border-radius:999px;overflow:hidden}
-.seg button{flex:1;min-height:42px;border:0;background:var(--white);font:inherit;font-weight:700;cursor:pointer;white-space:nowrap;padding:0 6px;font-size:14px;flex:1 1 auto}
-.seg{--segc:var(--dark);border-color:var(--segc)}
-.seg button[aria-pressed=true]{background:var(--segc);color:var(--white)}
-.seg[data-g=talent]{--segc:var(--gold)}.seg[data-g=pro]{--segc:var(--teal)}
-.seg[data-g=talent] button[aria-pressed=true],.seg[data-g=pro] button[aria-pressed=true]{color:var(--dark)}
-.today{display:inline-block;background:var(--teal);color:var(--dark);font-size:12px;font-weight:700;border-radius:999px;padding:2px 10px;margin-top:6px}
-.dir-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
-@media(max-width:900px){.dir{grid-template-columns:1fr}.filters{position:static}}
+/* directory, identity "spotlight gold" (canvas E2, E2B, E2C) */
+.dirv .wrap{--wrap:1240px}
+body:has(.dirv){background:var(--dark)}
+.dirv{background:var(--dark);color:var(--white);min-height:70vh;padding-block:14px 40px}
+.dsw{display:flex;gap:2px;padding:3px;border-radius:999px;background:var(--l1);border:1px solid var(--lb);width:min(560px,100%)}
+.dsw button{flex:1 1 auto;min-height:44px;padding:0 14px;border:0;border-radius:999px;background:transparent;color:var(--white);font:inherit;font-size:15px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.dsw button svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dsw button[aria-pressed=true]{background:var(--gold);color:var(--dark);font-weight:800}
+.dtop{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.dtop .hint2{color:var(--on-dark2);font-size:14px}
+.qrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+.qc{flex:none;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--lb);background:transparent;color:var(--white);font:inherit;font-size:15px;cursor:pointer;white-space:nowrap}
+.qc[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:var(--dark);font-weight:800}
+.qf{flex:none;margin-inline-start:auto;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--white);background:transparent;color:var(--white);font:inherit;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.qf svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.rhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:14px 0 10px}
+.rhead h1{font-size:24px;font-weight:800;margin:0}
+.rhead .sub2{color:var(--on-dark2);font-size:14px}
+.rhead a{margin-inline-start:auto;color:var(--white);font-weight:700;text-decoration:none;min-height:40px;display:inline-flex;align-items:center;padding:0 14px;border-radius:999px;border:1px solid var(--lb)}
+.dirv .cards{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.dirv .empty{color:var(--on-dark2)}
+.ag{border-radius:16px;overflow:hidden;background:var(--l1);border:1px solid var(--l2);text-decoration:none;color:var(--white);display:block}
+.ag .cv{position:relative;aspect-ratio:16/8;background:linear-gradient(135deg,rgb(255 255 255/.08),rgb(255 255 255/.02))}
+.ag .lg{position:absolute;bottom:-22px;inset-inline-start:14px;width:52px;height:52px;border-radius:14px;background:var(--dark);border:3px solid var(--dark);box-shadow:0 0 0 1px var(--lb);display:grid;place-items:center;font-size:24px;font-weight:800;color:var(--white)}
+.ag .ab{padding:28px 14px 14px}
+.ag h3{font-size:18px;font-weight:800;margin:0;display:flex;align-items:center;gap:6px}
+.ag p{margin:2px 0 0;color:var(--on-dark2);font-size:14px}
+.agnote{display:inline-flex;align-items:center;gap:6px;color:var(--on-dark2);font-size:14px}
+/* full filter dialog (white work area) */
+dialog.fd{width:min(560px,calc(100vw - 24px));border:0;border-radius:22px;padding:18px;color:var(--dark)}
+dialog.fd::backdrop{background:rgb(47 46 46/.72)}
+dialog.fd form{display:grid;gap:12px}
+dialog.fd .fh{display:flex;justify-content:space-between;align-items:center}
+dialog.fd .fh h2{margin:0;font-size:22px;font-weight:800}
+dialog.fd .fh button{width:44px;height:44px;border:0;border-radius:50%;background:var(--gray-15);font-size:20px;cursor:pointer}
+dialog.fd .ff{display:flex;gap:8px;justify-content:space-between;position:sticky;bottom:-18px;background:var(--white);padding:10px 0 0}
+@media(max-width:820px){
+  .dsw button{padding:0 8px;font-size:13px;min-height:40px}.dsw button svg{display:none}
+  .qrow{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:calc(-1*var(--gut));padding-inline:var(--gut)}
+  .qrow::-webkit-scrollbar{display:none}
+  .qf{margin-inline-start:0;order:-1}
+  .rhead h1{font-size:20px}
+  .dtop .hint2{display:none}
+  .rhead{gap:4px 10px;margin:10px 0 8px}.rhead .sub2{font-size:12px;flex-basis:100%;order:3}.rhead a{min-height:36px;font-size:14px;padding:0 12px}
+  .dirv .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+}
 </style>
-<section class="page-hero"><div class="wrap"><h1>המאגר</h1><p>טאלנטים ואנשי הפקה. סינון מדויק, עד צבע עיניים ומידת נעליים.</p></div></section>
-<section class="section"><div class="wrap dir">
-  <aside class="filters panel" aria-label="סינון">
-    <div class="seg" role="group" aria-label="קבוצה"><button type="button" data-g="all" aria-pressed="true">הכול</button><button type="button" data-g="talent" aria-pressed="false">טאלנטים</button><button type="button" data-g="pro" aria-pressed="false">בעלי מקצוע</button></div>
-    <div class="fld"><label for="q-role">תפקיד</label><select id="q-role"><option value="">כל התפקידים</option></select></div>
-    <div class="fld"><label for="q-reg">אזור</label><select id="q-reg"><option value="">כל האזורים</option></select></div>
-    <label class="check"><input type="checkbox" id="q-today"> זמינים היום</label>
-    <div id="q-attrs" style="display:grid;gap:14px"></div>
-    <button class="btn btn-line btn-sm" type="button" id="clear">ניקוי הסינון</button>
-  </aside>
-  <div>
-    <div class="dir-top"><p class="muted" id="count" aria-live="polite"></p><a class="btn btn-line btn-sm" href="/saved" id="savedlnk">★ השמורים שלי</a></div>
-    <div class="cards" id="grid"></div>
+<section class="dirv dk"><div class="wrap">
+  <div class="dtop">
+    <div class="dsw" role="group" aria-label="מה להציג" id="sw">
+      <button type="button" data-g="all" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>הכל</button>
+      <button type="button" data-g="talent" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg>טאלנטים</button>
+      <button type="button" data-g="pro" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 012-2h2a2 2 0 012 2v2"/></svg>בעלי מקצוע</button>
+      <button type="button" data-g="agency" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2"/></svg>סוכנויות</button>
+    </div>
+    <span class="hint2" id="swhint"></span>
   </div>
+  <div class="qrow" id="qrow" aria-label="סינון מהיר"></div>
+  <div class="rhead"><h1 id="count" aria-live="polite">המאגר</h1><span class="sub2" id="count2"></span><a href="/saved" id="savedlnk">★ השמורים שלי</a></div>
+  <div class="cards" id="grid"></div>
 </div></section>
+<dialog class="fd" id="fd" aria-labelledby="fdh"><form method="dialog">
+  <div class="fh"><h2 id="fdh">סינון</h2><button value="x" aria-label="סגירה">✕</button></div>
+  <div class="fld" id="f-role"><label for="q-role">תפקיד</label><select id="q-role"><option value="">כל התפקידים</option></select></div>
+  <div class="fld"><label for="q-reg">אזור</label><select id="q-reg"><option value="">כל האזורים</option></select></div>
+  <label class="check"><input type="checkbox" id="q-today"> זמינים היום</label>
+  <div id="q-attrs" style="display:grid;gap:12px"></div>
+  <p class="hint" id="fdnote"></p>
+  <div class="ff"><button class="btn btn-line btn-sm" type="button" id="clear">ניקוי</button><button class="btn btn-gold" value="ok" id="fdok">הצגת התוצאות</button></div>
+</form></dialog>
 <script>
 {
-  let R, ALL = [], G = 'all', restoring = false, MEID = null;
+  let R, ALL = [], AG = null, G = 'all', restoring = false, MEID = null;
   const FILTER_ATTRS = ['casting_gender', 'playing_age', 'height', 'shoe_size', 'eye_color', 'hair_color', 'hair_length', 'top_size', 'languages', 'experience', 'work_types'];
+  const HINT = { all: 'במצב "הכל": סינון בסיסי. בחירת קטגוריה פותחת את הסינון המלא שלה', talent: '', pro: '', agency: '' };
+  const FBTN = { all: 'סינון בסיסי', talent: 'סינון טאלנטים', pro: 'סינון בעלי מקצוע' };
+  const TODAY = () => new Date().toLocaleDateString('en-CA');
   const paintFilters = () => {
-    const list = R.attrs.filter(d => FILTER_ATTRS.includes(d.id) && d.is_public && (G === 'all' || d.scope === 'shared' || d.scope === G));
+    // "all" keeps the filter basic; a category opens its own full filter
+    const list = G === 'all' ? [] : R.attrs.filter(d => FILTER_ATTRS.includes(d.id) && d.is_public && (d.scope === 'shared' || d.scope === G));
+    $('#f-role').hidden = G === 'all';
+    $('#fdh').textContent = FBTN[G] || 'סינון';
+    $('#fdnote').textContent = G === 'all' ? 'לסינון לפי תפקיד, מראה, מידות וניסיון, בוחרים למעלה "טאלנטים" או "בעלי מקצוע".' : '';
     $('#q-attrs').innerHTML = list.map(d => {
       if (d.kind === 'מספר' || d.kind === 'טווח') return `<div class="fld" data-f="${d.id}" data-t="range"><label>${esc(d.name_he)}${d.unit ? ` <small>(${esc(d.unit)})</small>` : ''}</label><div class="range"><input aria-label="${esc(d.name_he)} מ-" type="number" placeholder="מ-"><span>עד</span><input aria-label="${esc(d.name_he)} עד" type="number" placeholder="עד"></div></div>`;
-      const opts = d.options_by_group ? [...new Set([...(d.options_by_group.talent || []), ...(d.options_by_group.pro || [])])] : d.options;
+      const opts = d.options_by_group ? (d.options_by_group[G] || [...new Set([...(d.options_by_group.talent || []), ...(d.options_by_group.pro || [])])]) : d.options;
       return `<div class="fld" data-f="${d.id}" data-t="one"><label for="f_${d.id}">${esc(d.name_he)}</label><select id="f_${d.id}"><option value="">הכול</option>${opts.map(o => `<option>${esc(o)}</option>`).join('')}</select></div>`;
     }).join('');
     $$('#q-attrs input,#q-attrs select').forEach(i => i.addEventListener('input', render));
     const rs = $('#q-role'), keep = rs.value;
-    rs.innerHTML = '<option value="">כל התפקידים</option>' + R.roles.filter(r => G === 'all' || r.grp === G).map(r => `<option value="${r.id}">${esc(r.name_he)}</option>`).join('');
-    rs.value = [...rs.options].some(o => o.value === keep) ? keep : '';
+    rs.innerHTML = '<option value="">כל התפקידים</option>' + R.roles.filter(r => r.grp === G).map(r => `<option value="${r.id}">${esc(r.name_he)}</option>`).join('');
+    rs.value = G !== 'all' && [...rs.options].some(o => o.value === keep) ? keep : '';
+  };
+  const activeCount = () => [$('#q-role').value, $('#q-reg').value, $('#q-today').checked].filter(Boolean).length +
+    $$('[data-f]').filter(el => el.dataset.t === 'range' ? $$('input', el).some(i => i.value !== '') : $('select', el).value).length;
+  // quick chips above the results follow the switch
+  const paintChips = () => {
+    const q = $('#qrow');
+    if (G === 'agency') { q.innerHTML = `<span class="agnote">לסוכנויות לא פונים ישירות. הן מפרסמות משרות ופונות אליך דרך SetMatch</span>`; return; }
+    let chips = [['today', '1', 'זמינים היום']];
+    if (G === 'all') chips = chips.concat(R.regions.slice(0, 5).map(r => ['reg', r.id, r.name_he]));
+    else chips = R.roles.filter(r => r.grp === G).slice(0, 7).map(r => ['role', r.id, r.name_he]).concat(chips);
+    const on = ([k, v]) => k === 'today' ? $('#q-today').checked : k === 'reg' ? $('#q-reg').value === v : $('#q-role').value === v;
+    const n = activeCount();
+    q.innerHTML = chips.map(c => `<button type="button" class="qc" data-k="${c[0]}" data-v="${esc(c[1])}" aria-pressed="${on(c)}">${esc(c[2])}</button>`).join('') +
+      `<button type="button" class="qf" id="openf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>${FBTN[G]}${n ? ' · ' + n : ''}</button>`;
+    $$('.qc', q).forEach(b => b.onclick = () => {
+      const { k, v } = b.dataset;
+      if (k === 'today') $('#q-today').checked = !$('#q-today').checked;
+      if (k === 'reg') $('#q-reg').value = $('#q-reg').value === v ? '' : v;
+      if (k === 'role') $('#q-role').value = $('#q-role').value === v ? '' : v;
+      render();
+    });
+    $('#openf').onclick = () => $('#fd').showModal();
   };
   const match = c => {
     const g = grpOf(c.roles, R);
     if (G !== 'all' && g !== G && g !== 'both') return false;
     if ($('#q-role').value && !c.roles.includes($('#q-role').value)) return false;
     if ($('#q-reg').value && c.region !== $('#q-reg').value) return false;
-    if ($('#q-today').checked && c.available_today !== new Date().toLocaleDateString('en-CA')) return false;
+    if ($('#q-today').checked && c.available_today !== TODAY()) return false;
     for (const el of $$('[data-f]')) {
       const k = el.dataset.f, v = c.attrs[k];
       if (el.dataset.t === 'range') {
@@ -69,9 +141,8 @@
     return true;
   };
   // cards below the search threshold appear only at the end of the directory, never in filtered results
-  const filtering = () => !!($('#q-role').value || $('#q-reg').value || $('#q-today').checked ||
-    $$('[data-f]').some(el => el.dataset.t === 'range' ? $$('input', el).some(i => i.value !== '') : $('select', el).value));
-  // the directory remembers filters and scroll position, so "back" from a card returns to the same place
+  const filtering = () => activeCount() > 0;
+  // the directory remembers the switch, filters and scroll position, so "back" from a card returns to the same place
   const SKEY = 'sm_dir_state';
   const saveState = () => {
     const st = { G, role: $('#q-role').value, reg: $('#q-reg').value, today: $('#q-today').checked, y: scrollY, f: {} };
@@ -80,26 +151,42 @@
   };
   const loadState = () => { try { return JSON.parse(sessionStorage.getItem(SKEY) || 'null'); } catch (_) { return null; } };
   const paintSavedLink = () => { const n = SAVED.ids ? SAVED.ids.size : 0; $('#savedlnk').textContent = n ? `★ השמורים שלי (${n})` : '★ השמורים שלי'; };
+  const vc = '<span class="vc" title="חשבון מאומת" aria-label="מאומת/ת">✓</span>';
+  const renderAgencies = async () => {
+    if (!AG) { const { data } = await sb.from('agencies').select('id,name,agency_type,years_active,production_kinds,regions').eq('status', 'approved').eq('subscription_active', true).order('name'); AG = data || []; }
+    $('#count').textContent = AG.length ? `${AG.length} סוכנויות מאומתות` : 'סוכנויות';
+    $('#count2').textContent = '';
+    $('#grid').innerHTML = AG.length ? AG.map(a => `<div class="ag"><div class="cv"><span class="lg" aria-hidden="true">${esc((a.name || '?')[0])}</span></div><div class="ab"><h3>${esc(a.name)} ${vc}</h3>
+      <p>${esc([a.agency_type, (a.regions || []).map(r => R.regionName[r] || r).join(', ')].filter(Boolean).join(' · '))}</p>
+      ${a.years_active ? `<p>${a.years_active} שנים בתעשייה</p>` : ''}</div></div>`).join('') : '<p class="empty">עוד אין סוכנויות מאומתות להצגה.</p>';
+  };
   const render = async () => {
+    $('#swhint').textContent = HINT[G] || '';
+    paintChips();
+    if (!restoring) saveState();
+    paintSavedLink();
+    if (G === 'agency') return renderAgencies();
     const min = (R.thr && R.thr.search) || 75, f = filtering();
     const full = ALL.filter(c => (c.completion || 0) >= min).sort((a, b) => (b.quality || 0) - (a.quality || 0)), part = ALL.filter(c => (c.completion || 0) < min).sort((a, b) => a.created_at.localeCompare(b.created_at));
     const list = f ? full.filter(match) : [...full.filter(match), ...part.filter(match)];
-    $('#count').textContent = list.length ? `${list.length} כרטיסים` : '';
-    if (!restoring) saveState();
-    paintSavedLink();
-    $('#grid').innerHTML = list.length ? list.map(c => {
-      const g = grpOf(c.roles, R), col = g === 'pro' ? 'var(--teal)' : g === 'both' ? 'var(--gold)' : 'var(--gold)';
-      return `<div class="pc-w"><a class="pcard" href="/card?id=${c.id}" style="--c:${col}"><div class="ph" data-av="${esc(c.avatar_path || '')}" aria-hidden="true">${esc((c.first_name || '?')[0])}</div>
-        <div class="bd"><h3>${esc(c.first_name)}</h3><p>${c.roles.slice(0, 2).map(r => esc(R.roleName[r])).join(' · ')}</p>
-        <p>${esc(R.regionName[c.region] || '')}${c.is_minor ? ' · קטינ/ה' : c.age_band ? ' · ' + esc(c.age_band) : ''}</p>
-        ${c.available_today === new Date().toLocaleDateString('en-CA') ? '<span class="today">זמינ/ה היום</span>' : ''}</div></a>${c.owner === MEID ? '' : saveBtn(c.id, c.first_name)}</div>`;
-    }).join('') : '<p class="empty">לא נמצאו כרטיסים. נסו לשנות את הסינון.</p>';
+    const word = { all: 'כרטיסים', talent: 'טאלנטים', pro: 'בעלי מקצוע' }[G];
+    $('#count').textContent = `${list.length} ${word}`;
+    if (G === 'all') {
+      const n = k => ALL.filter(c => { const g = grpOf(c.roles, R); return g === k || g === 'both'; }).length;
+      $('#count2').textContent = `${n('talent')} טאלנטים · ${n('pro')} בעלי מקצוע · סוכנויות מופיעות רק בלשונית שלהן`;
+    } else $('#count2').textContent = '';
+    const today = TODAY();
+    $('#grid').innerHTML = list.length ? list.map(c => `<div class="pc-w"><a class="pcard" href="/card?id=${c.id}"><div class="ph" data-av="${esc(c.avatar_path || '')}" aria-hidden="true">${esc((c.first_name || '?')[0])}</div>
+        ${c.available_today === today ? '<span class="today">זמינ/ה היום</span>' : ''}
+        <div class="bd"><h3>${esc(c.first_name)} ${vc}</h3><p>${c.roles.slice(0, 2).map(r => esc(R.roleName[r])).join(' · ')}${R.regionName[c.region] ? ' · ' + esc(R.regionName[c.region]) : ''}${c.is_minor ? ' · קטינ/ה' : ''}</p></div></a>${c.owner === MEID ? '' : saveBtn(c.id, c.first_name)}</div>`).join('')
+      : '<p class="empty">לא נמצאו כרטיסים. נסו לשנות את הסינון.</p>';
     for (const el of $$('[data-av]')) {
       if (!el.dataset.av) continue;
       const u = await mediaUrl(el.dataset.av);
       if (u) el.innerHTML = `<img src="${u}" alt="" loading="lazy">`;
     }
   };
+  const setG = g => { G = g; $$('#sw button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.g === G))); };
   (async () => {
     MEID = (await requireLogin()).uid; R = await ref(); await loadSaved().catch(() => {});
     $('#q-reg').innerHTML += R.regions.map(r => `<option value="${r.id}">${esc(r.name_he)}</option>`).join('');
@@ -108,11 +195,11 @@
     const st = loadState();
     if (st) {
       restoring = true;
-      G = st.G || 'all'; $('.seg').dataset.g = G; $$('.seg button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.g === G)));
+      setG(st.G || 'all');
       paintFilters();
       $('#q-role').value = st.role || ''; $('#q-reg').value = st.reg || ''; $('#q-today').checked = !!st.today;
       $$('[data-f]').forEach(el => { const v = st.f && st.f[el.dataset.f]; if (v == null) return; if (el.dataset.t === 'range') $$('input', el).forEach((i, n) => (i.value = v[n] || '')); else $('select', el).value = v; });
-      render();   // the grid is painted before its pictures load
+      await render();   // the grid is painted before its pictures load
       restoring = false;
       requestAnimationFrame(() => scrollTo({ top: st.y || 0, behavior: 'instant' }));
     } else { paintFilters(); render(); }
@@ -120,11 +207,14 @@
     bindSaveBtns($('#grid'), paintSavedLink);
     $('#grid').addEventListener('click', e => { if (e.target.closest('a.pcard')) saveState(); });
     addEventListener('pagehide', saveState);
-    $$('.seg button').forEach(b => b.addEventListener('click', () => {
-      G = b.dataset.g; $('.seg').dataset.g = G; $$('.seg button').forEach(x => x.setAttribute('aria-pressed', x === b)); paintFilters(); render();
+    $$('#sw button').forEach(b => b.addEventListener('click', () => {
+      if (b.dataset.g === G) return;
+      if (G === 'all' || b.dataset.g === 'all') $('#q-role').value = '';
+      setG(b.dataset.g); paintFilters(); render(); scrollTo({ top: 0 });
     }));
     ['#q-role', '#q-reg', '#q-today'].forEach(s => $(s).addEventListener('input', render));
-    $('#clear').onclick = () => { $$('.filters select').forEach(s => (s.value = '')); $$('.filters input').forEach(i => (i.type === 'checkbox' ? (i.checked = false) : (i.value = ''))); scrollTo({ top: 0 }); render(); };
+    $('#fd').addEventListener('close', render);
+    $('#clear').onclick = () => { $$('#fd select').forEach(s => (s.value = '')); $$('#fd input').forEach(i => (i.type === 'checkbox' ? (i.checked = false) : (i.value = ''))); scrollTo({ top: 0 }); render(); };
   })().catch(() => {});
 }
 </script>

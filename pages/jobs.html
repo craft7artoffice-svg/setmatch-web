@@ -27,7 +27,7 @@
     const paint = () => {
       const rg = $('#q-reg').value, list = all.filter(j => !rg || j.region === rg);
       $('#list').innerHTML = list.length ? list.map(j => {
-        const g = grpOf(j.roles, R), col = g === 'pro' ? 'var(--teal)' : 'var(--gold)';
+        const g = grpOf(j.roles, R), col = g === 'pro' ? 'var(--gold)' : 'var(--gold)';
         return `<a class="job" href="/job?id=${j.id}" style="--c:${col}">
           <div class="chips">${j.roles.slice(0, 3).map(r => `<span class="tag" style="--c:${R.roleGrp[r] === 'pro' ? 'var(--teal-12)' : 'var(--gold-12)'}">${esc(R.roleName[r])}</span>`).join('')}${j.agency_id ? '<span class="tag" style="--c:var(--dark);color:#fff">סוכנות</span>' : ''}${j.for_minors ? '<span class="tag badge-minor">לקטינים</span>' : ''}</div>
           <h3>${esc(j.title)}</h3>

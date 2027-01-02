@@ -443,7 +443,23 @@ async function mediaUrl(path) {
   return data?.signedUrl || null;
 }
 
-document.addEventListener('DOMContentLoaded', () => { paintHeader().catch(() => {}); });
+// bottom tab bar on phones (Today, Directory, Jobs, Me)
+function paintTabs() {
+  if (document.querySelector('.tabbar') || !document.getElementById('hdr')) return;
+  const P = location.pathname.replace(/\.html$/, '').replace(/\/$/, '') || '/';
+  const ic = {
+    home: '<path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
+    brief: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 012-2h2a2 2 0 012 2v2"/>',
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/>',
+  };
+  const items = [['/', 'home', 'היום'], ['/directory', 'search', 'מאגר', ['/card', '/saved']], ['/jobs', 'brief', 'משרות', ['/job', '/post-job']], ['/me', 'user', 'אני', ['/login', '/join', '/handshake']]];
+  const nav = document.createElement('nav');
+  nav.className = 'tabbar'; nav.setAttribute('aria-label', 'ניווט ראשי בנייד');
+  nav.innerHTML = items.map(([h, i, l, also]) => `<a href="${h}"${P === h || (also || []).includes(P) ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${ic[i]}</svg>${l}</a>`).join('');
+  document.body.append(nav); document.body.classList.add('has-tabs');
+}
+document.addEventListener('DOMContentLoaded', () => { paintTabs(); paintHeader().catch(() => {}); });
 
 // steppers for number fields
 document.addEventListener('click', e => {

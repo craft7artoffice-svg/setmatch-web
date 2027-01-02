@@ -31,7 +31,7 @@ dialog::backdrop{background:rgb(47 46 46/.6)}
     const V = $('#view');
     if (!c) { V.innerHTML = '<div class="panel"><h2>הכרטיס לא זמין</h2><p class="sub">ייתכן שהוא עוד לא אושר, הוסתר, או שאין לך הרשאה לראות אותו.</p><a class="btn btn-line" href="/directory">חזרה למאגר</a></div>'; return; }
     document.title = c.first_name + ' · SetMatch';
-    const g = grpOf(c.roles, R), col = g === 'pro' ? 'var(--teal)' : 'var(--gold)';
+    const g = grpOf(c.roles, R), col = g === 'pro' ? 'var(--gold)' : 'var(--gold)';
     document.documentElement.style.setProperty('--bar', col);
     const own = c.owner === M.uid;
     const today = c.available_today === new Date().toLocaleDateString('en-CA');
@@ -40,7 +40,7 @@ dialog::backdrop{background:rgb(47 46 46/.6)}
     V.innerHTML = `<div class="cardtop" style="--c:${col}">
       <div><div class="avatar" id="av" aria-hidden="true"></div></div>
       <div>
-        <div class="chips" style="margin-bottom:8px">${c.roles.map(r => `<span class="tag" style="--c:${R.roleGrp[r] === 'pro' ? 'var(--teal)' : 'var(--gold)'}">${esc(R.roleName[r])}</span>`).join('')}${c.is_minor ? '<span class="tag badge-minor">קטינ/ה · בניהול הורה</span>' : ''}${today ? '<span class="tag" style="--c:var(--teal-12)">זמינ/ה היום</span>' : ''}</div>
+        <div class="chips" style="margin-bottom:8px">${c.roles.map(r => `<span class="tag" style="--c:${R.roleGrp[r] === 'pro' ? 'var(--gold)' : 'var(--gold)'}">${esc(R.roleName[r])}</span>`).join('')}${c.is_minor ? '<span class="tag badge-minor">קטינ/ה · בניהול הורה</span>' : ''}${today ? '<span class="tag" style="--c:var(--teal-12)">זמינ/ה היום</span>' : ''}</div>
         <h1 style="font-size:clamp(30px,4vw,42px);font-weight:800">${esc(c.first_name)}</h1>
         <p class="muted">${esc(R.regionName[c.region] || '')}${!c.is_minor && c.age_band ? ' · גיל ' + esc(c.age_band) : ''}</p>
         ${c.bio ? `<p style="margin-top:12px;white-space:pre-line">${esc(c.bio)}</p>` : ''}

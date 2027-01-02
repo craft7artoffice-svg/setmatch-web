@@ -19,7 +19,7 @@
   const LAB_A = ['פרטי הנציג/ה ואימות', 'פרטי הסוכנות'];
   let agencyUI = null; // agency choice while step 1 is open, before saving
   const isAgency = () => agencyUI ?? (M.acc.account_type === 'agency');
-  const accent = () => isAgency() ? 'var(--dark)' : (GRP.pro && !GRP.talent) ? 'var(--teal)' : 'var(--gold)';
+  const accent = () => 'var(--gold)'; // one gold for everyone; the kind is shown by its label
   const GKEY = () => 'sm_grp_' + M.uid;
   function loadGroups() {
     try { const g = JSON.parse(localStorage.getItem(GKEY()) || 'null'); if (g) GRP = { talent: !!g.talent, pro: !!g.pro }; } catch (e) {}
