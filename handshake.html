@@ -39,7 +39,7 @@
 <main id="main">
 <!-- noindex -->
 <section class="page-hero"><div class="wrap" style="max-width:1120px"><span class="hs-kick" id="kick"></span><h1 id="ttl">לחיצת יד</h1><p id="lead" style="max-width:780px"></p></div></section>
-<section class="section"><div class="wrap" style="max-width:1120px" id="view"><p class="muted">טוען...</p></div></section>
+<section class="section"><div class="wrap" style="max-width:1120px" id="view"><div class="skel" role="status" aria-label="טוען"><i></i><i></i><i></i></div></div></section>
 <script>
 {
   const Q = new URLSearchParams(location.search);
@@ -217,7 +217,10 @@
 
     const run = async (p, ok) => { const r = await p; if (r.error) { const E = $('#e') || $('#dne'); if (E) E.textContent = errText(r.error); else toast(errText(r.error), 'err'); return false; } toast(ok); setTimeout(() => location.reload(), 900); return true; };
     $('#rep').onclick = () => h.request_id ? openReport('request', h.request_id, 'לחיצת יד') : h.job_id ? openReport('job', h.job_id, 'לחיצת יד') : toast('אפשר לדווח מתוך הכרטיס של הצד השני.');
-    $('#conf')?.addEventListener('click', () => { if (!$('#ok').checked) return ($('#e').textContent = 'צריך לסמן שקראת ואישרת את כל הסעיפים.'); $('#conf').disabled = true; run(sb.rpc('hs_confirm', { p_id: id, p_version: h.version }), 'אישרת. לחיצת היד נרשמה.').then(ok => { if (!ok) $('#conf').disabled = false; }); });
+    $('#conf')?.addEventListener('click', () => { if (!$('#ok').checked) return ($('#e').textContent = 'צריך לסמן שקראת ואישרת את כל הסעיפים.'); $('#conf').disabled = true; (async () => { const r = await sb.rpc('hs_confirm', { p_id: id, p_version: h.version });
+      if (r.error) { $('#conf').disabled = false; $('#e').textContent = errText(r.error); return; }
+      if (r.data === 'locked') { celebrate('hands', 'יש לחיצת יד!', 'שני הצדדים אישרו. הפרטים נעולים ומחכים ליום העבודה.'); setTimeout(() => location.reload(), 2400); }
+      else { toast('אישרת. מחכים לאישור של הצד השני.'); setTimeout(() => location.reload(), 900); } })(); });
     $('#chg')?.addEventListener('click', () => { $('#chgbox').hidden = false; $('#chgt').focus(); });
     $('#chgs')?.addEventListener('click', () => { const n = $('#chgt').value.trim(); if (!n) return ($('#e').textContent = 'כתבו מה לתקן.'); run(sb.rpc('hs_request_change', { p_id: id, p_note: n }), 'בקשת התיקון נשלחה.'); });
     const arm = (b, txt) => { if (b.dataset.armed) return true; b.dataset.armed = 1; b.textContent = txt; return false; };

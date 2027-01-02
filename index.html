@@ -186,9 +186,14 @@
     { k: 'matches', label: 'התאמות שנמצאו', c: 'var(--dark)' },
   ];
   const paintStats = v => document.getElementById('statGrid').innerHTML = stats.map(s =>
-    `<div class="stat" style="--c:${s.c}"><b>${v ? Number(v[s.k] || 0).toLocaleString('he-IL') : '–'}</b><span>${s.label}</span></div>`).join('');
+    `<div class="stat" style="--c:${s.c}"><b data-n="${v ? Number(v[s.k] || 0) : ''}">${v ? '0' : '–'}</b><span>${s.label}</span></div>`).join('');
   paintStats(null);
-  sb.rpc('public_stats').then(({ data }) => paintStats(data || {}));
+  sb.rpc('public_stats').then(({ data }) => {
+    paintStats(data || {});
+    const run = () => document.querySelectorAll('#statGrid b[data-n]').forEach(b => countUp(b, +b.dataset.n, 0, 900));
+    const g = document.getElementById('statGrid');
+    if ('IntersectionObserver' in window) { const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); run(); } }); io.observe(g); } else run();
+  });
 
   const steps = [
     ['נרשמים ומאומתים', 'רק עם תעודה מזהה וסלפי. קטינים רק על ידי הורה או אפוטרופוס.'],

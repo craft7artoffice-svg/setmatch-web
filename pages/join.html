@@ -8,7 +8,7 @@
   <p id="lead"></p>
 </div></section>
 <div class="jn-wrap jn-body">
-  <div id="view"><p class="muted">טוען...</p></div>
+  <div id="view"><div class="skel" role="status" aria-label="טוען"><i></i><i></i><i></i></div></div>
 </div>
 <script>
 {
@@ -56,7 +56,7 @@
     MYLIC = (await sb.from('member_licenses').select('*').eq('owner', M.uid)).data || [];
     loadGroups();
   }
-  function go(i) { step = Math.max(1, i); paintSteps(); [null, s1, isAgency() ? sAgency : s2, isAgency() ? sSubmit : s3, sSubmit][step](); scrollTo({ top: 0 }); }
+  function go(i) { step = Math.max(1, i); paintSteps(); [null, s1, isAgency() ? sAgency : s2, isAgency() ? sSubmit : s3, sSubmit][step](); scrollTo({ top: 0 }); const v = $('#view'); v.classList.remove('jn-in'); void v.offsetWidth; v.classList.add('jn-in'); }
 
   // already submitted
   function done() {
@@ -370,6 +370,7 @@
       saveDraft();
     };
     const band = a => a == null ? '' : a < 18 ? 'קטינ/ה' : `${Math.floor(a / 5) * 5}–${Math.floor(a / 5) * 5 + 4}`;
+    let lastPct = null, lastCh = null;
     const paintCard = () => {
       const CH = chapters(), reqAll = CH.flatMap(c => c.attrs || []);
       const filled = reqAll.filter(d => st.vals[d.id] != null).length + (st.roles.length ? 1 : 0) + (st.region ? 1 : 0);
@@ -380,6 +381,8 @@
         <div class="jn-pc-tags">${st.roles.slice(0, 4).map(r => `<i data-g="${R.roleGrp[r]}">${esc(R.roleName[r])}</i>`).join('')}</div></div>`;
       $('#pmeter').innerHTML = `<div class="jn-m-h"><span>הכרטיס מלא</span><span>${pct}%</span></div><div class="jn-m"><b style="width:${pct}%"></b><s></s></div>
         <small>החובה מספיקה כדי לשלוח לאישור. שליחת פניות, הגשת מועמדות, הופעה בחיפוש והתראות התאמה נפתחות ב-80%.</small>`;
+      if (lastPct !== pct) animMeter($('#pmeter'), lastPct, pct);
+      lastPct = pct;
     };
     function paint() {
       const CH = chapters(); st.ch = Math.min(st.ch, CH.length - 1);
@@ -415,14 +418,14 @@
           <div class="jn-ch-h"><h2>${c.t}</h2><span>חלק ${st.ch + 1} מתוך ${CH.length} · ${c.need}</span></div>
           <p class="jn-note" style="margin:-8px 0 18px">${c.lead}</p>
           ${!P.first_name && st.ch === 0 ? `<p class="err">חסר שם פרטי בעברית בפרטים האישיים. <a href="#" id="back1">חזרה לפרטים האישיים</a></p>` : ''}
-          <div id="chbody" class="jn-chbody">${body}</div>
+          <div id="chbody" class="jn-chbody${lastCh !== null && lastCh !== st.ch ? ' jn-in' : ''}">${body}</div>
           <p class="err" id="e" role="alert"></p>
           <div class="jn-ch-f"><button type="button" class="jn-back" id="b">→ ${st.ch ? 'הקודם' : 'חזרה לשלב 1'}</button>
             <span>${opt && !last ? '<button type="button" class="jn-skip" id="sk">דילוג, אשלים אחר כך</button>' : ''}<button class="jn-cta chunky" type="submit" id="n">${last ? 'המשך לשלב 3: תמונות' : 'הבא: ' + CH[st.ch + 1].l}</button></span></div>
         </form></main>
         <aside class="jn-side"><div class="jn-pc" id="pcard"></div><div class="jn-meter" id="pmeter"></div><p class="jn-note" style="text-align:center">כך ייראה הכרטיס במאגר · מתעדכן תוך כדי מילוי</p></aside></div>`;
       if (c.k === 'lic') LED = licenseEditor($('#licbox'), R, M.uid, MYLIC, { sel: LED ? LED.sel() : undefined });
-      capture(); paintCard();
+      capture(); lastCh = st.ch; paintCard();
       const recheck = () => { if ($('#e')?.textContent) check(true); };
       // the chapter list depends on the chosen roles: repaint when it changes, so "next" always leads to the right chapter
       const shown = CH.length;
@@ -453,7 +456,7 @@
       const miss = (c.attrs || []).filter(d => st.vals[d.id] == null || (d.kind === 'טווח' && !(st.vals[d.id][0] && st.vals[d.id][1]))).map(d => d.name_he);
       if (!msg && miss.length) msg = 'חסר: ' + miss.join(', ');
       if (E) E.textContent = msg;
-      if (msg && E && !quiet) E.scrollIntoView({ block: 'center' });
+      if (msg && E && !quiet) { E.scrollIntoView({ block: 'center' }); E.classList.remove('sm-shake'); void E.offsetWidth; E.classList.add('sm-shake'); }
       return !msg;
     }
     async function saveAll() {
@@ -582,6 +585,7 @@
       }
       sessionStorage.removeItem('sm_docs_' + M.uid);
       M = await me(true); done();
+      celebrate('check', 'נשלח לאישור', 'הצוות בודק את הפרטים. נעדכן אותך כשהכרטיס מאושר.');
     };
   }
 

@@ -81,7 +81,7 @@ dl.kv dt{color:#5e5d5d}dl.kv dd{margin:0;font-weight:500}
 <section class="page-hero"><div class="wrap"><h1>ניהול</h1><p>כל החלטה נרשמת ביומן הניהול.</p></div></section>
 <section class="section"><div class="wrap">
   <div class="tabs" role="tablist" id="tabs"></div>
-  <div id="view" role="tabpanel"><p class="muted">טוען...</p></div>
+  <div id="view" role="tabpanel"><div class="skel" role="status" aria-label="טוען"><i></i><i></i><i></i></div></div>
 </div></section>
 <script>
 {
@@ -107,7 +107,7 @@ dl.kv dt{color:#5e5d5d}dl.kv dd{margin:0;font-weight:500}
   }
   async function show(t) {
     $$('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t));
-    V.innerHTML = '<p class="muted">טוען...</p>';
+    V.innerHTML = '<div class="skel" role="status" aria-label="טוען"><i></i><i></i><i></i></div>';
     await ({ acc, cards, users, lic, rev, jobs, req, rep, rv, em, ag })[t]();
   }
 
@@ -460,7 +460,7 @@ dl.kv dt{color:#5e5d5d}dl.kv dd{margin:0;font-weight:500}
     if (RSEL) rDetail(list.find(r => r.id === RSEL), all);
   }
   async function rDetail(r, all) {
-    const D = $('#rd'); D.innerHTML = '<p class="muted">טוען...</p>';
+    const D = $('#rd'); D.innerHTML = '<div class="skel" role="status" aria-label="טוען"><i></i><i></i><i></i></div>';
     const name = async id => { if (!id) return 'משתמש שנמחק'; const { data } = await sb.from('accounts_private').select('first_name,last_name,full_name').eq('id', id).maybeSingle(); return data ? (data.full_name || [data.first_name, data.last_name].filter(Boolean).join(' ')) || 'בלי שם' : 'בלי שם'; };
     let content = '', link = '';
     if (r.target_type === 'card') { const { data: c } = await sb.from('cards').select('first_name,status,is_minor').eq('id', r.target_id).maybeSingle(); content = c ? `כרטיס של ${esc(c.first_name)}${c.is_minor ? ' (קטינ/ה)' : ''} · ${rst(c.status)}` : 'הכרטיס כבר לא קיים'; link = `<a href="/card?id=${r.target_id}" target="_blank">לכרטיס</a>`; }

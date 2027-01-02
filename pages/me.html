@@ -1,7 +1,7 @@
 <title>האזור שלי · SetMatch</title>
 <!-- noindex -->
 <section class="page-hero"><div class="wrap"><h1>האזור שלי</h1><p id="hi"></p></div></section>
-<section class="section"><div class="wrap" id="view"><p class="muted">טוען...</p></div></section>
+<section class="section"><div class="wrap" id="view"><div class="skel" role="status" aria-label="טוען"><i></i><i></i><i></i></div></div></section>
 <script>
 {
   const ST = { unverified: 'ההרשמה לא הושלמה', submitted: 'ממתין לאישור', approved: 'מאושר', more_info: 'ביקשנו פרט נוסף', rejected: 'לא אושר' };
@@ -61,6 +61,7 @@
         toast('נשמר. מסמכים חדשים נשלחו לאישור.'); paintLicenses();
       };
     }
+    let lastDone = null;
     async function paintComplete(card) {
       const { data: priv } = await sb.from('cards_private').select('attrs').eq('owner', M.uid).maybeSingle();
       const g = grpOf(card.roles, R), scopes = new Set(['shared', ...(g === 'both' ? ['talent', 'pro'] : [g])]);
@@ -89,6 +90,10 @@
         <div class="cc-list">${items.map((x, i) => `<div class="cc-item"><div><strong>${esc(x.l)}</strong> <span class="cc-w">+${x.w}%</span><small>${esc(x.d)}</small></div>
           ${x.k === 'photos' ? `<span class="hint">${card.status === 'approved' ? 'תמונות נוספות: דרך "בקשה לעדכון הכרטיס"' : '<a href="/join">להוספת תמונות</a>'}</span>` : `<button class="btn btn-gold btn-sm" type="button" data-ci="${i}">השלמה</button>`}
           <div class="cc-form" id="cf${i}" hidden></div></div>`).join('') || '<p class="empty">הכל מלא. כל הכבוד!</p>'}</div></div>`;
+      { const mt = document.querySelector('.cc-meter');
+        if (lastDone != null && lastDone !== pct) animMeter(mt, lastDone, pct);
+        if (lastDone != null && lastDone < top && pct >= top) { mt?.classList.add('unlocked'); celebrate('unlock', 'הכרטיס נפתח!', 'אפשר לשלוח פניות, להגיש מועמדות ולהופיע בחיפוש.'); }
+        lastDone = pct; }
       $$('[data-ci]').forEach(b => b.onclick = () => {
         const x = items[+b.dataset.ci], box = $('#cf' + b.dataset.ci);
         box.hidden = !box.hidden; if (box.hidden) return;

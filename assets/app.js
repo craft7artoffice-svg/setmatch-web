@@ -88,10 +88,54 @@ function errText(e) {
   return 'משהו השתבש. נסו שוב.';
 }
 
+// ---- motion helpers (all turn off when the device asks for reduced motion) ----
+const SM_CALM = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+document.documentElement.classList.add('first');
+setTimeout(() => document.documentElement.classList.remove('first'), 1400);
+function countUp(el, to, from = 0, ms = 700, fmt = n => n.toLocaleString('he-IL'), suffix = '') {
+  if (!el) return;
+  to = Number(to) || 0; from = Number(from) || 0;
+  if (SM_CALM() || to === from) { el.textContent = fmt(to) + suffix; return; }
+  const t0 = performance.now();
+  const tick = now => { const k = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 3);
+    el.textContent = fmt(Math.round(from + (to - from) * e)) + suffix; if (k < 1) requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+}
+// animates a .jn-m meter (bar + number) from an earlier value
+function animMeter(root, from, to) {
+  if (!root) return;
+  const b = root.querySelector('.jn-m b'), n = root.querySelector('.jn-m-h span:last-child');
+  if (b && from != null && !SM_CALM()) { b.style.width = from + '%'; void b.offsetWidth; b.style.width = to + '%'; }
+  if (n && from != null) countUp(n, to, from, 600, x => String(x), '%');
+}
+// short celebration layer: 'check' (sent), 'hands' (handshake locked), 'unlock' (card opened)
+function celebrate(kind, title, sub) {
+  const icons = {
+    check: '<svg viewBox="0 0 80 80" class="cel-svg"><circle cx="40" cy="40" r="34" class="cel-ring"/><path d="M24 41l11 11 21-23" class="cel-tick"/></svg>',
+    hands: '<svg viewBox="0 0 120 80" class="cel-svg cel-v"><path d="M20 14 L46 66" class="cel-l"/><path d="M100 14 L74 66" class="cel-r"/><path d="M46 14 L60 50 L74 14" class="cel-m"/></svg>',
+    unlock: '<svg viewBox="0 0 80 80" class="cel-svg"><rect x="18" y="36" width="44" height="30" rx="6" class="cel-body"/><path d="M28 36 V26 a12 12 0 0 1 24 0" class="cel-sh"/></svg>'
+  };
+  const d = document.createElement('div');
+  d.className = 'cel cel-' + kind; d.setAttribute('role', 'status');
+  d.innerHTML = `<div class="cel-box">${icons[kind] || icons.check}<strong>${esc(title || '')}</strong>${sub ? `<span>${esc(sub)}</span>` : ''}</div>`;
+  document.body.append(d);
+  const close = () => { d.classList.add('out'); setTimeout(() => d.remove(), 250); };
+  d.onclick = close; setTimeout(close, SM_CALM() ? 1800 : 2300);
+}
+// a chosen chip pops once, at the moment it is chosen
+document.addEventListener('change', e => {
+  const t = e.target; if (!t.matches || !t.checked) return;
+  const el = t.matches('.chip input') ? t.nextElementSibling : t.closest('.jn-opt');
+  if (el) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+});
+// skeleton instead of "טוען..."
+const SKEL = '<div class="skel" role="status" aria-label="טוען"><i></i><i></i><i></i></div>';
+
 function toast(msg, kind = 'ok') {
   let t = $('#toast');
   if (!t) { t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role', 'status'); document.body.append(t); }
   t.textContent = msg; t.className = 'toast ' + kind; t.hidden = false;
+  t.classList.remove('in'); void t.offsetWidth; t.classList.add('in');
   clearTimeout(t._h); t._h = setTimeout(() => (t.hidden = true), 5000);
 }
 
