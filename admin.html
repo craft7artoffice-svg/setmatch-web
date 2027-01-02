@@ -82,7 +82,7 @@ dl.kv dt{color:#5e5d5d}dl.kv dd{margin:0;font-weight:500}
 <script>
 {
   let R, M;
-  const TABS = [['acc', 'אימות זהות'], ['cards', 'כרטיסים'], ['users', 'משתמשים'], ['lic', 'רישיונות'], ['rev', 'עדכוני כרטיס'], ['jobs', 'מודעות'], ['req', 'פניות'], ['rep', 'דיווחים'], ['ag', 'סוכנויות']];
+  const TABS = [['acc', 'אימות זהות'], ['cards', 'כרטיסים'], ['users', 'משתמשים'], ['lic', 'רישיונות'], ['rev', 'עדכוני כרטיס'], ['jobs', 'מודעות'], ['req', 'פניות'], ['rep', 'דיווחים'], ['rv', 'ביקורות'], ['ag', 'סוכנויות']];
   const V = $('#view');
   const fmt = d => d ? new Date(d).toLocaleString('he-IL') : '';
   const act = async (fn, ok) => { const { error } = await fn; toast(error ? errText(error) : ok, error ? 'err' : 'ok'); return !error; };
@@ -93,7 +93,9 @@ dl.kv dt{color:#5e5d5d}dl.kv dd{margin:0;font-weight:500}
       q('accounts', x => x.eq('verification', 'submitted')), q('cards', x => x.eq('status', 'pending')),
       q('account_enforcement', x => x.eq('level', 'removed').not('appeal_at', 'is', null).is('decision', null)),
       q('member_licenses', x => x.eq('status', 'pending')), q('card_revisions', x => x.eq('status', 'pending')),
-      q('jobs', x => x.eq('status', 'pending')), q('contact_requests', x => x.eq('status', 'pending_admin')), q('reports', x => x.eq('status', 'open')), q('agencies', x => x.eq('status', 'pending')),
+      q('jobs', x => x.eq('status', 'pending')), q('contact_requests', x => x.eq('status', 'pending_admin')), q('reports', x => x.eq('status', 'open')),
+      sb.rpc('admin_reviews_queue').then(r => r.data ? r.data.reviews.length + r.data.replies.length + r.data.outcomes.length : 0),
+      q('agencies', x => x.eq('status', 'pending')),
     ]);
     $('#tabs').innerHTML = TABS.map(([k, l], i) => `<button role="tab" data-t="${k}" aria-selected="false">${l}${n[i] ? `<b>${n[i]}</b>` : ''}</button>`).join('');
     $$('#tabs button').forEach(b => b.onclick = () => show(b.dataset.t));
@@ -101,7 +103,7 @@ dl.kv dt{color:#5e5d5d}dl.kv dd{margin:0;font-weight:500}
   async function show(t) {
     $$('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t));
     V.innerHTML = '<p class="muted">טוען...</p>';
-    await ({ acc, cards, users, lic, rev, jobs, req, rep, ag })[t]();
+    await ({ acc, cards, users, lic, rev, jobs, req, rep, rv, ag })[t]();
   }
 
   async function acc() {
@@ -408,7 +410,7 @@ dl.kv dt{color:#5e5d5d}dl.kv dd{margin:0;font-weight:500}
 
   let RF = 'open', RSEL = null;
   const RACT = [['none', 'סגירה בלי פעולה', 'הדיווח לא מצדיק פעולה. נשמר בהיסטוריה של המשתמש.'], ['warn', 'אזהרה למשתמש', 'המשתמש יראה הודעת אזהרה עם הכלל שהופר, למשך 30 יום. אזהרה שנייה מובילה להסרה.'], ['hide', 'הסתרת התוכן', 'הכרטיס מוסתר, המודעה נסגרת או הפנייה נדחית, לפי מה שדווח.'], ['remove', 'הסרת המשתמש', 'פותח את חלון ההסרה בלשונית "משתמשים", עם סיבה למשתמש והערה פנימית.'], ['authority', 'העברה לגורם מוסמך', 'לחשש לפגיעה בקטין: תיעוד ופנייה למוקד 105 או למשטרה 100. הפרטים נשמרים.']];
-  const RTYPE = { card: 'כרטיס', job: 'מודעה', request: 'פנייה' };
+  const RTYPE = { card: 'כרטיס', job: 'מודעה', request: 'פנייה', review: 'ביקורת' };
   const RSTAT = { approved: 'מאושר/ת', pending: 'בבדיקה', draft: 'טיוטה', rejected: 'נדחה', hidden: 'מוסתר', closed: 'נסגרה', expired: 'פגה', pending_admin: 'ממתינה לבדיקה', forwarded: 'הועברה', accepted: 'התקבלה', declined: 'נדחתה' };
   const rst = v => esc(RSTAT[v] || v);
   const ago = d => { const m = Math.round((Date.now() - new Date(d)) / 60000); return m < 60 ? `לפני ${Math.max(m, 1)} דק׳` : m < 1440 ? `לפני ${Math.round(m / 60)} שע׳` : m < 2880 ? 'אתמול' : `לפני ${Math.round(m / 1440)} ימים`; };
@@ -434,6 +436,7 @@ dl.kv dt{color:#5e5d5d}dl.kv dd{margin:0;font-weight:500}
     let content = '', link = '';
     if (r.target_type === 'card') { const { data: c } = await sb.from('cards').select('first_name,status,is_minor').eq('id', r.target_id).maybeSingle(); content = c ? `כרטיס של ${esc(c.first_name)}${c.is_minor ? ' (קטינ/ה)' : ''} · ${rst(c.status)}` : 'הכרטיס כבר לא קיים'; link = `<a href="/card?id=${r.target_id}" target="_blank">לכרטיס</a>`; }
     else if (r.target_type === 'job') { const { data: j } = await sb.from('jobs').select('title,status,for_minors').eq('id', r.target_id).maybeSingle(); content = j ? `מודעה: ${esc(j.title)}${j.for_minors ? ' (לקטינים)' : ''} · ${rst(j.status)}` : 'המודעה כבר לא קיימת'; link = `<a href="/job?id=${r.target_id}" target="_blank">למודעה</a>`; }
+    else if (r.target_type === 'review') { content = 'ביקורת שפורסמה. "הסתרת התוכן" מורידה אותה מהכרטיס.'; }
     else { const { data: q } = await sb.from('contact_requests').select('message,status,card_id').eq('id', r.target_id).maybeSingle(); content = q ? `<span style="white-space:pre-line">"${esc(q.message)}"</span> · ${rst(q.status)}` : 'הפנייה כבר לא קיימת'; if (q) link = `<a href="/card?id=${q.card_id}" target="_blank">לכרטיס שקיבל את הפנייה</a>`; }
     const [reporter, target, enf, acc] = await Promise.all([name(r.reporter), name(r.target_user),
       r.target_user ? sb.from('account_enforcement').select('level,warn_count,last_warning_at,no_contact,probation').eq('id', r.target_user).maybeSingle() : { data: null },
@@ -474,6 +477,40 @@ dl.kv dt{color:#5e5d5d}dl.kv dd{margin:0;font-weight:500}
     };
     $('#rc').onclick = () => save(true);
     $('#rw')?.addEventListener('click', () => save(false));
+  }
+
+  let RVT = 'rev';
+  const RVREASONS = ['יש בטקסט פרטי קשר', 'עלבון או פגיעה אישית', 'תוכן שלא קשור לעבודה', 'פרטים על קטין/ה', 'ביקורת על ביטול מוצדק'];
+  async function rv() {
+    const { data: Qd, error } = await sb.rpc('admin_reviews_queue');
+    if (error) { V.innerHTML = `<p class="err">${errText(error)}</p>`; return; }
+    const T = [['rev', 'ביקורות לבדיקה', Qd.reviews.length + Qd.replies.length], ['out', 'לא קוים לפי הסיכום', Qd.outcomes.length]];
+    const OUT = { yes: 'כן, הכול לפי הסיכום', partial: 'בחלקו', no: 'העבודה לא התקיימה' };
+    const rvCard = r => { const cats = RV_CATS[r.about_talent ? 'talent' : 'production'];
+      return `<section class="rv-card"><div class="rv-row"><b>${esc(r.author)} ← על ${esc(r.subject)}${r.subject_minor ? ' (קטינ/ה)' : ''}</b><span class="tag" style="--c:var(--gold-12)">${r.fixed ? 'תוקנה · לבדיקה' : 'ממתינה לבדיקה'}</span></div>
+        <small class="muted">${esc(r.title || '')} · ${fmt(r.at)}${r.outcomes ? ' · סימון יום העבודה: ' + Object.entries(r.outcomes).map(([k, v]) => (k === 'a' ? 'מפרסם/ת: ' : 'השני/ה: ') + OUT[v]).join(', ') : ''}</small>
+        <div>${cats.map(([k, l]) => `${l}: <span class="rv-st">${stars(r.ratings[k] || 0)}</span>`).join(' · ')} · יעבדו שוב: ${r.again ? 'כן' : 'לא'}</div>
+        <blockquote>"${esc(r.body)}"</blockquote><p style="margin:0;font-size:14px"><b>🔒 טיפ אישי:</b> ${r.tip ? esc(r.tip) : '—'}</p>
+        ${r.flag ? `<p class="rv-flag">${esc(r.flag)}</p>` : ''}${r.other ? `<small class="muted">הביקורת של הצד השני: ${({ pending: 'בבדיקה', approved: 'אושרה', rejected: 'נדחתה' })[r.other.status]}</small>` : '<small class="muted">הצד השני עוד לא כתב.</small>'}
+        <div class="fld"><label for="rr-${r.id}">סיבה <small>להחזרה או לדחייה · הכותב/ת רואה אותה</small></label><select id="rr-${r.id}"><option value="">בחירה</option>${RVREASONS.map(x => `<option>${x}</option>`).join('')}</select></div>
+        <div class="row" style="margin:0"><button class="btn btn-gold btn-sm" data-rva="${r.id}" data-x="approve">אישור</button>${r.fixed ? '' : `<button class="btn btn-line btn-sm" data-rva="${r.id}" data-x="return">החזרה לתיקון</button>`}<button class="btn btn-line btn-sm" data-rva="${r.id}" data-x="reject">דחייה</button></div></section>`; };
+    const byHs = {}; Qd.reviews.forEach(r => (byHs[r.hs] = byHs[r.hs] || []).push(r));
+    V.innerHTML = `<div class="ufilters" role="tablist">${T.map(([k, l, n]) => `<button type="button" data-rvt="${k}" aria-pressed="${k === RVT}">${l}${n ? ' · ' + n : ''}</button>`).join('')}</div>` + (RVT === 'rev'
+      ? `<div class="list" style="gap:16px">${Object.values(byHs).map(g => `<div class="rv-pair">${g.map(rvCard).join('')}</div>`).join('') || '<p class="empty">אין ביקורות לבדיקה.</p>'}
+        ${Qd.replies.length ? `<h2 style="font-size:20px;margin-top:20px">תגובות לבדיקה</h2>${Qd.replies.map(x => `<section class="rv-card"><small class="muted">תגובה של ${esc(x.who)} לביקורת:</small><blockquote>"${esc(x.body)}"</blockquote><p style="margin:0"><b>התגובה:</b> ${esc(x.reply)}</p><div class="row" style="margin:0"><button class="btn btn-gold btn-sm" data-rpa="${x.id}" data-x="approve">אישור</button><button class="btn btn-line btn-sm" data-rpa="${x.id}" data-x="reject">דחייה</button></div></section>`).join('')}` : ''}</div>
+        <section class="hs-teal" style="margin-top:16px"><b>מתי ביקורת מתפרסמת</b><ul><li>רק אחרי אישור, ורק יחד עם הביקורת של הצד השני. אם הצד השני לא כתב תוך 14 יום, היא מתפרסמת לבד.</li><li>החזרה לתיקון: הכותב/ת מקבל/ת את הסיבה ויכול/ה לתקן פעם אחת. הטיפ האישי נבדק באותה דרך.</li><li>ביקורת על קטין/ה לא מוצגת לאף אחד מלבד ההורה.</li></ul></section>`
+      : `<div class="list">${Qd.outcomes.map(o => `<section class="panel"><h2 style="font-size:18px">${esc(o.title || 'לחיצת יד')} · ${esc(o.a)} ⟷ ${esc(o.b)}</h2>
+          <p class="muted">${o.work_date ? new Date(o.work_date + 'T12:00').toLocaleDateString('he-IL') + ' · ' : ''}גרסה ${o.version} · ${esc(o.who)} ענה/תה "${OUT[o.outcome]}"</p>
+          ${o.note ? `<p style="white-space:pre-line">"${esc(o.note)}"</p>` : ''}<p class="muted" style="font-size:14px">הצד השני: ${o.other ? OUT[o.other] : 'עוד לא ענה'}. התשובות לא מוצגות לצד השני.</p>
+          <div class="row"><a class="btn btn-dark btn-sm" href="/handshake?id=${o.hs}" target="_blank">לסיכום ולגרסאות</a><button class="btn btn-line btn-sm" data-ohd="${o.hs}" data-side="${o.party_side}">סימון כטופל</button></div></section>`).join('') || '<p class="empty">אין לחיצות יד שסומנו כלא מקוימות.</p>'}</div>`);
+    $$('[data-rvt]').forEach(b => b.onclick = () => { RVT = b.dataset.rvt; show('rv'); });
+    $$('[data-rva]').forEach(b => b.onclick = async () => {
+      const reason = $('#rr-' + b.dataset.rva).value;
+      if (b.dataset.x !== 'approve' && !reason) return toast('בחרו סיבה.', 'err');
+      if (await act(sb.rpc('admin_moderate_review', { p_id: b.dataset.rva, p_action: b.dataset.x, p_reason: reason || null, p_reply: false }), ({ approve: 'הביקורת אושרה', return: 'הוחזרה לתיקון', reject: 'הביקורת נדחתה' })[b.dataset.x])) { counts(); show('rv'); }
+    });
+    $$('[data-rpa]').forEach(b => b.onclick = async () => { if (await act(sb.rpc('admin_moderate_review', { p_id: b.dataset.rpa, p_action: b.dataset.x, p_reason: null, p_reply: true }), 'עודכן')) { counts(); show('rv'); } });
+    $$('[data-ohd]').forEach(b => b.onclick = async () => { if (await act(sb.rpc('admin_outcome_handled', { p_hs: b.dataset.ohd, p_side: b.dataset.side }), 'סומן כטופל')) { counts(); show('rv'); } });
   }
 
   async function ag() {

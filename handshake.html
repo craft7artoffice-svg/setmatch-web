@@ -197,7 +197,7 @@
         <div id="dnbox" hidden><div class="fld" style="margin-top:12px"><label for="dnt">מה לא תאם לסיכום? <small>מגיע לצוות בלבד</small></label><textarea id="dnt" rows="3" maxlength="1000"></textarea></div></div>
         <p class="err" id="dne" role="alert"></p><button class="btn btn-gold hs-big" type="button" id="dns">שליחה</button>
         <p class="hint" style="margin-top:8px">ביקורת אפשר לכתוב רק אחרי לחיצת יד שהושלמה. כך כל ביקורת באתר מבוססת על עבודה אמיתית.</p></section>`;
-      else done = `<section class="panel hs-done"><h2>התשובה שלך נשמרה</h2><p class="sub">${h.reviewable ? (h.my_review ? 'כתבת ביקורת. תודה.' : 'אפשר לכתוב ביקורת. מערכת הביקורות עולה בשלב הבא, ותופיע כאן.') : `${otherDone ? '' : `מחכים לתשובה של ${esc(other)}. `}הביקורת תיפתח אחרי ששניכם עונים, או 7 ימים אחרי התשובה הראשונה.`}</p></section>`;
+      else done = `<section class="panel hs-done"><h2>התשובה שלך נשמרה</h2><p class="sub">${h.reviewable ? (h.my_review ? 'כתבת ביקורת. תודה. היא תתפרסם יחד עם הביקורת של הצד השני, או אחרי 14 יום.' : `אפשר לכתוב עכשיו ביקורת על ${esc(other)}.</p><button class="btn btn-gold hs-big" type="button" id="rvw">כתיבת ביקורת</button><p class="hint">יש 14 יום לכתוב.`) : `${otherDone ? '' : `מחכים לתשובה של ${esc(other)}. `}הביקורת תיפתח אחרי ששניכם עונים, או 7 ימים אחרי התשובה הראשונה.`}</p></section>`;
     }
     const cxInfo = h.status === 'cancelled' ? `<section class="panel"><h2>פרטי הביטול</h2><p class="sub">בוטלה ב-${tm(h.cancelled_at)}${h.cancelled_by === M.uid ? ' על ידך' : ''}.${h.cancel_reason ? ' סיבה: ' + esc(h.cancel_reason) + '.' : ''} ${h.cancel_kind === 'late' ? 'ביטול מאוחר: נרשם לצוות בלבד, לא בכרטיס.' : h.cancel_kind === 'exempt' ? 'סיבה שלא נספרת אף פעם.' : 'ביטול רגיל, לא נרשם דבר.'}</p></section>` : '';
 
@@ -224,6 +224,7 @@
     $('#ppn')?.addEventListener('click', () => run(sb.rpc('hs_answer_postpone', { p_id: id, p_accept: false }), 'ההצעה נדחתה. המועד נשאר כמו שהיה.'));
     $('#cxs')?.addEventListener('click', e => { if (arm(e.target, 'לחיצה נוספת לאישור הביטול')) run(sb.rpc('hs_cancel', { p_id: id, p_reason: $('input[name=cxr]:checked')?.value || null }), 'העבודה בוטלה. הצד השני יקבל הודעה.'); });
     $$('input[name=dn]').forEach(i => i.addEventListener('change', () => { $('#dnbox').hidden = i.value === 'yes'; }));
+    $('#rvw')?.addEventListener('click', () => openReview({ hs: id, other, aboutTalent: iA, title: h.title || h.job_title }));
     $('#dns')?.addEventListener('click', () => { const o = $('input[name=dn]:checked')?.value; if (!o) return ($('#dne').textContent = 'בחרו תשובה.'); run(sb.rpc('hs_outcome', { p_id: id, p_outcome: o, p_note: o === 'yes' ? null : $('#dnt').value.trim() }), 'תודה. התשובה נשמרה.'); });
   }
 }

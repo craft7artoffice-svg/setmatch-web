@@ -51,7 +51,7 @@ dialog::backdrop{background:rgb(47 46 46/.6)}
         <p class="hint" id="lockmsg" style="margin-top:8px" hidden></p>
         ${c.is_minor && !own ? '<p class="hint" style="margin-top:8px">פנייה לקטינ/ה נבדקת אצלנו ומגיעה להורה.</p>' : ''}
       </div></div>
-      <div class="gal" id="gal"></div>`;
+      <div class="gal" id="gal"></div><div id="rvs"></div>`;
     const { data: lics } = await sb.rpc('card_licenses', { p_owner: c.owner });
     if ((lics || []).length) $('#lics').innerHTML = `<div class="chips" style="margin-top:12px" aria-label="רישיונות מאומתים">${lics.map(l => `<span class="tag" style="--c:var(--teal-12)">✓ ${esc(l.name_he)}</span>`).join('')}</div><p class="lic-note"><strong>✓ רישיונות שנבדקו מול מסמך ובתוקף.</strong> הבדיקה שלנו היא בדיקה של המסמך שהועלה בלבד, ואינה מחליפה את הבדיקה שלכם. האחריות לנכונות הפרטים היא של בעל/ת הכרטיס. לפני עבודה שדורשת רישיון, מומלץ לבקש לראות את הרישיון הפיזי בתוקף.</p>`;
     let canContact = true;
@@ -64,6 +64,7 @@ dialog::backdrop{background:rgb(47 46 46/.6)}
     $('#av').innerHTML = av ? `<img src="${av}" alt="${esc(c.first_name)}">` : '';
     const urls = await Promise.all((c.media || []).map(mediaUrl));
     $('#gal').innerHTML = urls.filter(Boolean).map((u, i) => `<img src="${u}" alt="${esc(c.first_name)}, תמונה ${i + 1}" loading="lazy">`).join('');
+    paintCardReviews($('#rvs'), c.owner, own).catch(() => {});
     if (own) return;
     $('#req').onclick = () => {
       if (M.acc?.verification !== 'approved') return toast('פנייה אפשרית אחרי שהחשבון שלך אושר.', 'err');

@@ -33,6 +33,13 @@ const ERR = {
   HS_FIELD_TOO_LONG: 'אחד השדות ארוך מדי.',
   HS_VERSION_CHANGED: 'הצד השני עדכן את התנאים בינתיים. רעננו את הדף ובדקו את הגרסה החדשה.',
   HS_NOT_YET: 'אפשר לענות רק אחרי יום העבודה.',
+  REVIEW_NOT_OPEN: 'אפשר לכתוב ביקורת רק אחרי ששני הצדדים סימנו את יום העבודה, או 7 ימים אחרי הסימון הראשון.',
+  REVIEW_CLOSED: 'עברו 14 יום, והזמן לכתוב ביקורת על העבודה הזו הסתיים.',
+  REVIEW_EXISTS: 'כבר כתבת ביקורת על העבודה הזו.',
+  REVIEW_RATINGS: 'דרגו את כל השאלות וענו אם הייתם עובדים שוב.',
+  REVIEW_TOO_SHORT: 'כתבו לפחות משפט קצר (10 תווים).',
+  REVIEW_TOO_LONG: 'הטקסט ארוך מדי.',
+  REVIEW_ALREADY_FIXED: 'הביקורת כבר תוקנה פעם אחת.',
   CONTACT_UNAVAILABLE: 'לא ניתן לשלוח פנייה לכרטיס הזה.',
   TOO_MANY_REPORTS: 'שלחת הרבה דיווחים היום. אם זה דחוף, פנו למשטרה 100.',
   REPORT_TOO_LONG: 'הפירוט ארוך מדי. עד 2,000 תווים.',
@@ -346,13 +353,14 @@ function licenseEditor(root, R, uid, mine, opts = {}) {
 const REPORT_REASONS = {
   card: ['הכרטיס מזויף או מתחזה', 'תוכן או פנייה בעלי אופי מיני', 'בקשת כסף או תשלום על אודישן', 'ניסיון לעבור לוואטסאפ או לטלפון', 'התנהגות פוגענית, הטרדה או איום', 'חשש לפגיעה בקטין/ה', 'אחר'],
   job: ['המשרה מזויפת או מטעה', 'דורשים תשלום מהמועמדים', 'התנאים בפועל שונים מהמודעה', 'תוכן בעל אופי מיני', 'אפליה במודעה', 'חשש לפגיעה בקטין/ה', 'אחר'],
+  review: ['הביקורת לא נכונה או לא הייתה עבודה כזו', 'יש בה פרטים אישיים או פרטי קשר', 'עלבון או פגיעה אישית', 'לא קשורה לעבודה', 'אחר'],
   request: ['ניסיון לעבור לוואטסאפ או לטלפון', 'תוכן בעל אופי מיני', 'בקשת כסף', 'הטרדה או איום', 'התבקשתי לעשות משהו שלא נכתב במודעה', 'חשש לפגיעה בקטין/ה', 'אחר'],
 };
 function openReport(type, id, label) {
   document.getElementById('dlg-report')?.remove();
   const d = document.createElement('dialog');
   d.id = 'dlg-report'; d.className = 'rpt'; d.setAttribute('aria-labelledby', 'rpt-t');
-  const canBlock = type !== 'job';
+  const canBlock = type !== 'job' && type !== 'review';
   d.innerHTML = `<form method="dialog" novalidate>
     <div class="rpt-h"><h2 id="rpt-t">דיווח לצוות SetMatch</h2><span class="rpt-ctx">${esc(label || '')}</span></div>
     <p class="rpt-sub">הדיווח מגיע רק לצוות. הצד השני לא יודע מי דיווח. בודקים כל דיווח, ודיווח על חשש לפגיעה בקטין/ה מטופל קודם.</p>
@@ -381,4 +389,72 @@ function openReport(type, id, label) {
       <button class="btn btn-gold" type="button" id="rpt-x">סגירה</button></div>`;
     d.querySelector('#rpt-x').onclick = () => { d.close(); if (block) location.href = type === 'card' ? '/directory' : location.href; };
   });
+}
+
+// reviews (canvas S09 + S40)
+const RV_CATS = {
+  talent: [['pro', 'מקצועיות', 'הגיע/ה מוכנ/ה, הבין/ה את הבקשה'], ['time', 'עמידה בזמנים', 'הגעה, הפסקות, סיום'], ['comm', 'תקשורת', 'תשובות ברורות ומנומסות דרך האתר']],
+  production: [['terms', 'עמידה בסיכום', 'מה שנכתב בלחיצת היד הוא מה שקרה'], ['vibe', 'יחס ואווירה', 'כבוד, הפסקות, תנאים בסט'], ['comm', 'תקשורת', 'מידע ברור ובזמן לפני יום העבודה']],
+};
+const stars = n => '★'.repeat(Math.round(n)) + '☆'.repeat(5 - Math.round(n));
+// opts: { hs, other, aboutTalent, title, fix: {id, ratings, again, body, tip, reason} }
+function openReview(o) {
+  document.getElementById('dlg-review')?.remove();
+  const d = document.createElement('dialog');
+  d.id = 'dlg-review'; d.className = 'rpt rvw'; d.setAttribute('aria-labelledby', 'rv-t');
+  const cats = RV_CATS[o.aboutTalent ? 'talent' : 'production'], f = o.fix || {}, val = { ...(f.ratings || {}) };
+  let again = f.again ?? null;
+  d.innerHTML = `<form method="dialog" novalidate>
+    <span class="rv-kick">לחיצת יד שהושלמה${o.title ? ' · ' + esc(o.title) : ''}</span>
+    <h2 id="rv-t">${o.fix ? 'תיקון הביקורת' : `איך היה לעבוד עם ${esc(o.other)}?`}</h2>
+    ${o.fix ? `<p class="hs-note" style="margin:0"><b>הצוות ביקש:</b> ${esc(f.reason || '')}. אפשר לתקן פעם אחת.</p>` : '<p class="rpt-sub">אף צד לא רואה את הביקורת של השני לפני שכתב את שלו. שתי הביקורות מתפרסמות יחד אחרי ששניכם כותבים, או אחרי 14 יום. כל ביקורת נבדקת לפני פרסום.</p>'}
+    <div class="rv-cats">${cats.map(([k, l, h]) => `<div class="rv-cat"><span><b>${l}</b><small>${h}</small></span><div class="rv-stars" role="radiogroup" aria-label="${l}" dir="ltr" data-k="${k}">${[1, 2, 3, 4, 5].map(n => `<button type="button" role="radio" aria-label="${n} מתוך 5" aria-checked="${val[k] === n}" data-n="${n}">★</button>`).join('')}</div></div>`).join('')}</div>
+    <div class="rv-again"><b>${o.aboutTalent ? `היית עובד/ת עם ${esc(o.other)} שוב?` : 'היית עובד/ת איתם שוב?'}</b><div role="radiogroup" aria-label="היית עובד/ת שוב"><button type="button" role="radio" data-a="1" aria-checked="${again === true}">כן</button><button type="button" role="radio" data-a="0" aria-checked="${again === false}">לא</button></div></div>
+    <div class="fld"><label for="rv-b">מה כדאי שאחרים ידעו? <small>מתפרסם בכרטיס · עובדות מהעבודה, בלי פרטי קשר ובלי עלבונות</small></label><textarea id="rv-b" rows="3" maxlength="1000">${esc(f.body || '')}</textarea></div>
+    <div class="fld rv-tip"><label for="rv-p">🔒 טיפ אישי ל${esc(o.other)} <small>לא חובה · רק ${esc(o.other)} רואה · משהו שיעזור בעבודה הבאה</small></label><textarea id="rv-p" rows="2" maxlength="400">${esc(f.tip || '')}</textarea></div>
+    <p class="err" id="rv-e" role="alert"></p>
+    <div class="row"><button class="btn btn-gold" type="submit" id="rv-s" style="flex:1">שליחה לבדיקה</button><button class="btn btn-line" type="button" id="rv-c">אחר כך</button></div>
+    <p class="hint">אחרי הפרסום אי אפשר לערוך. ל${esc(o.other)} תהיה אפשרות לכתוב תגובה אחת, קצרה וגלויה.</p>
+  </form>`;
+  document.body.appendChild(d); d.showModal();
+  const paint = () => {
+    d.querySelectorAll('.rv-stars').forEach(g => g.querySelectorAll('button').forEach(b => { const n = +b.dataset.n; b.setAttribute('aria-checked', val[g.dataset.k] === n); b.classList.toggle('on', n <= (val[g.dataset.k] || 0)); }));
+    d.querySelectorAll('[data-a]').forEach(b => b.setAttribute('aria-checked', again === (b.dataset.a === '1')));
+  };
+  d.querySelectorAll('.rv-stars button').forEach(b => b.onclick = () => { val[b.parentElement.dataset.k] = +b.dataset.n; paint(); });
+  d.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { again = b.dataset.a === '1'; paint(); });
+  paint();
+  d.querySelector('#rv-c').onclick = () => d.close();
+  d.querySelector('form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const E = d.querySelector('#rv-e'), body = d.querySelector('#rv-b').value.trim(), tip = d.querySelector('#rv-p').value.trim();
+    if (cats.some(([k]) => !val[k])) return (E.textContent = 'דרגו את כל שלוש השאלות.');
+    if (again === null) return (E.textContent = 'ענו אם הייתם עובדים שוב.');
+    if (body.length < 10) return (E.textContent = 'כתבו לפחות משפט קצר (10 תווים).');
+    d.querySelector('#rv-s').disabled = true;
+    const args = { p_ratings: val, p_again: again, p_body: body, p_tip: tip };
+    const { error } = o.fix ? await sb.rpc('fix_review', { p_id: f.id, ...args }) : await sb.rpc('submit_review', { p_hs: o.hs, ...args });
+    if (error) { d.querySelector('#rv-s').disabled = false; return (E.textContent = errText(error)); }
+    d.querySelector('form').innerHTML = `<div class="rpt-ok"><span aria-hidden="true">✓</span><h2>תודה, הביקורת נשלחה לבדיקה</h2>
+      <p>היא תתפרסם יחד עם הביקורת של ${esc(o.other)}, או בעוד 14 יום אם ${esc(o.other)} לא יכתוב/תכתוב. עד אז אף אחד לא רואה אותה, גם לא ${esc(o.other)}.</p>
+      <button class="btn btn-gold" type="button" id="rv-x">סגירה</button></div>`;
+    d.querySelector('#rv-x').onclick = () => { d.close(); location.reload(); };
+  });
+}
+// the reviews section of a card
+async function paintCardReviews(root, owner, own) {
+  const { data: r } = await sb.rpc('card_reviews', { p_owner: owner });
+  if (!r || r.hidden) { root.innerHTML = ''; return; }
+  const cats = RV_CATS[r.about_talent === false ? 'production' : 'talent'];
+  const all = Object.values(r.avg || {}), mean = all.length ? all.reduce((a, b) => a + +b, 0) / all.length : 0;
+  root.innerHTML = `<section class="panel rv-sec" aria-labelledby="rvh"><div class="rv-head"><div><h2 id="rvh">ביקורות</h2><p class="sub">רק מי שעבד/ה דרך לחיצת יד ב-SetMatch יכול/ה לכתוב.</p></div>
+    ${r.count ? `<div class="rv-score"><b><span>★</span> ${mean.toFixed(1)}</b><small>${r.count} ביקורות · ${r.again_yes} מתוך ${r.count} יעבדו שוב</small></div>` : ''}</div>
+    ${r.count ? `<div class="rv-avg">${cats.map(([k, l]) => r.avg?.[k] != null ? `<div><small>${l}</small><b>${(+r.avg[k]).toFixed(1)}</b></div>` : '').join('')}</div>
+    ${r.items.map(i => { const v = Object.values(i.ratings || {}), m = v.reduce((a, b) => a + b, 0) / (v.length || 1);
+      return `<article class="rv-item"><div class="rv-row"><b>${esc(i.who)}</b><span class="rv-st" aria-label="${m.toFixed(1)} מתוך 5">${stars(m)}</span></div>
+      <small class="muted">${esc(i.job || '')} · ${new Date(i.at).toLocaleDateString('he-IL', { month: 'long', year: 'numeric' })}${i.again ? ' · יעבדו שוב' : ''}</small>
+      <p>${esc(i.body)}</p>${i.reply ? `<div class="rv-reply"><b>תגובה:</b> ${esc(i.reply)}</div>` : ''}
+      ${own ? '' : `<button type="button" class="rv-rep" data-rv="${i.id}">דיווח על הביקורת</button>`}</article>`; }).join('')}`
+    : `<p class="empty">${own ? 'עוד אין ביקורות. ביקורת נכתבת אחרי עבודה שנסגרה בלחיצת יד.' : 'עוד אין ביקורות.'}</p>`}</section>`;
+  root.querySelectorAll('[data-rv]').forEach(b => b.onclick = () => openReport('review', b.dataset.rv, 'ביקורת'));
 }
