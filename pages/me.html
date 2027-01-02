@@ -23,10 +23,18 @@
     ]);
     const c = card.data, v = M.acc?.verification || 'unverified';
     const today = new Date().toLocaleDateString('en-CA');
-    V.innerHTML = `
-      <div class="panel"><h2>מצב החשבון: ${ST[v]}</h2>
+    const A = M.acc || {}, note = A.verification_note || '';
+    const docs = (A.verification_docs && A.verification_docs.length ? A.verification_docs : ['other']).filter(k => VDOC[k]);
+    const fixPanel = v === 'more_info' ? `<div class="panel fix-box" id="fix"><h2>נדרש ממך מסמך נוסף</h2><p class="sub">זה הדבר היחיד שחסר כדי שנוכל לאשר את החשבון. אין צורך למלא שוב את ההרשמה.</p>
+        ${note ? `<div class="fix-msg">${esc(note)}<small>הודעה מצוות <bdi>SetMatch</bdi>${A.verification_req_at ? ' · ' + new Date(A.verification_req_at).toLocaleDateString('he-IL') : ''}</small></div>` : ''}
+        <div class="fix-ups">${docs.map(k => `<label class="jn-up"><input type="file" data-vd="${k}" accept="image/jpeg,image/png,application/pdf"><b>${VDOC[k][0]}</b><small data-vdn="${k}">${VDOC[k][1]}</small><span class="jn-upbtn">בחירת קובץ</span></label>`).join('')}</div>
+        <p class="err" id="fixe" role="alert"></p><div class="row" style="margin-bottom:0"><button class="btn btn-gold" type="button" id="fixgo">שליחה לצוות</button><span class="hint">המסמך נמחק מיד אחרי האישור.</span></div></div>`
+      : v === 'rejected' ? `<div class="panel fix-box" id="fix"><h2>ההרשמה לא אושרה</h2>${note ? `<div class="fix-msg">${esc(note)}<small>הודעה מצוות <bdi>SetMatch</bdi></small></div>` : ''}
+        <div class="row" style="margin-bottom:0"><a class="btn btn-gold" href="/join">לתיקון ושליחה מחדש</a><a class="btn btn-line" href="/safety">לפנות אלינו</a></div></div>` : '';
+    V.innerHTML = fixPanel + `
+      <div class="panel"${fixPanel ? ' hidden' : ''}><h2>מצב החשבון: ${ST[v]}</h2>
         <p class="sub">${v === 'approved' ? 'החשבון מאומת. מה פתוח לך תלוי בכמה הכרטיס מלא, ראו למטה.' : v === 'submitted' ? 'הצוות בודק את הפרטים. בינתיים אפשר לצפות במאגר ובלוח הדרושים.' : 'כדי להשתמש באתר צריך להשלים את ההרשמה.'}</p>
-        ${['unverified', 'more_info', 'rejected'].includes(v) ? '<a class="btn btn-gold" href="/join">להשלמת ההרשמה</a>' : ''}</div>
+        ${v === 'unverified' ? '<a class="btn btn-gold" href="/join">להשלמת ההרשמה</a>' : ''}</div>
       ${c ? `<div class="panel"><h2>הכרטיס שלי: ${CS[c.status]}</h2>
         <p class="sub">${c.status === 'approved' ? 'כל שינוי נשלח לאישור לפני שהוא מתעדכן בכרטיס.' : c.status === 'pending' ? 'הכרטיס ייפתח במאגר אחרי האישור.' : ''}</p>
         <div class="row" style="margin-top:0">
@@ -49,6 +57,25 @@
       <div class="panel" id="inst"><h2>SetMatch במסך הבית</h2><p class="sub">פתיחה בלחיצה, במסך מלא, בלי לחפש את האתר.</p><button class="btn btn-line" type="button" id="instb">הוספה למסך הבית</button></div>
       <div class="panel" id="acct"></div>`;
     if (c) { paintComplete(c); paintLicenses(); }
+    if ($('#fix')) {
+      if (location.hash === '#fix') $('#fix').scrollIntoView({ block: 'start' });
+      $$('[data-vd]').forEach(inp => inp.onchange = () => { const f = inp.files[0]; inp.closest('.jn-up').classList.toggle('has', !!f); $(`[data-vdn="${inp.dataset.vd}"]`).textContent = f ? 'נבחר: ' + f.name : VDOC[inp.dataset.vd][1]; });
+      $('#fixgo')?.addEventListener('click', async () => {
+        const E = $('#fixe'), ins = $$('[data-vd]'); E.textContent = '';
+        if (ins.some(i => !i.files[0])) { E.textContent = 'צריך לבחור קובץ לכל מסמך.'; E.classList.remove('sm-shake'); void E.offsetWidth; E.classList.add('sm-shake'); return; }
+        if (ins.some(i => i.files[0].size > 10 * 1024 * 1024)) return (E.textContent = 'קובץ גדול מ-10MB.');
+        const b = $('#fixgo'); b.disabled = true; b.textContent = 'שולח...';
+        for (const i of ins) {
+          const f = i.files[0], ext = (f.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
+          const { error } = await sb.storage.from('verification').upload(`${M.uid}/${i.dataset.vd}-${Date.now()}.${ext}`, f, { contentType: f.type });
+          if (error) { b.disabled = false; b.textContent = 'שליחה לצוות'; return (E.textContent = 'העלאת המסמך נכשלה. נסו שוב.'); }
+        }
+        const { error } = await sb.from('accounts').update({ verification: 'submitted' }).eq('id', M.uid);
+        if (error) { b.disabled = false; b.textContent = 'שליחה לצוות'; return (E.textContent = errText(error)); }
+        celebrate('check', 'המסמך נשלח', 'הצוות בודק אותו. נעדכן אותך כשהחשבון יאושר.');
+        setTimeout(() => location.reload(), 2400);
+      });
+    }
     async function paintLicenses() {
       const mine = (await sb.from('member_licenses').select('*').eq('owner', M.uid)).data || [];
       const soon = mine.filter(l => l.status === 'approved' && daysTo(l.expires_on) <= 30);

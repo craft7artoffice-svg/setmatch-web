@@ -630,7 +630,8 @@
       return go(2);
     }
     if (['submitted', 'approved'].includes(M.acc.verification)) return done();
-    if (M.acc.verification === 'more_info' || M.acc.verification === 'rejected') {
+    if (M.acc.verification === 'more_info') return location.replace('/me#fix');
+    if (M.acc.verification === 'rejected') {
       view.insertAdjacentHTML('beforebegin', `<p class="panel" style="margin:24px 0 0">${M.acc.verification === 'more_info' ? 'ביקשנו מסמך או פרט נוסף. עדכנו ושלחו שוב.' : 'ההרשמה לא אושרה. אפשר לתקן ולשלוח שוב, או לפנות אלינו.'}</p>`);
     }
     const docsDone = !!sessionStorage.getItem('sm_docs_' + M.uid);

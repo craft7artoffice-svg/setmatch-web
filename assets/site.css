@@ -627,3 +627,12 @@ mark.sus{background:rgba(218,165,32,.35);color:inherit;border-radius:3px;padding
 
 .cc-sub{margin:14px 0 6px;font-size:17px;font-weight:800}
 .cc-opt{margin-top:12px}.cc-opt summary{cursor:pointer;font-weight:700;padding:6px 0}
+
+/* urgent account notice (missing document / not approved) */
+.pendingbar.urgent{background:var(--dark);color:var(--white);border-bottom:0;border-top:6px solid var(--gold);padding-block:10px}
+.pendingbar.urgent .wrap{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.pendingbar.urgent b{color:var(--gold)}
+.fix-box{border:2px solid var(--gold)!important;border-top-width:6px!important}
+.fix-msg{margin:10px 0;padding:12px 14px;border-radius:12px;background:var(--gold-12);border-inline-start:4px solid var(--gold);white-space:pre-line;font-size:16px;line-height:1.45}
+.fix-msg small{display:block;color:#6b6a6a;font-size:13px;margin-top:4px}
+.fix-ups{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:10px}

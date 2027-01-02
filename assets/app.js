@@ -175,7 +175,7 @@ async function me(force) {
   if (!session) return (_me = null);
   const uid = session.user.id;
   const [{ data: acc }, { data: adm }, { data: enf }] = await Promise.all([
-    sb.from('accounts').select('id,account_type,is_minor,verification').eq('id', uid).maybeSingle(),
+    sb.from('accounts').select('id,account_type,is_minor,verification,verification_note,verification_docs,verification_req_at').eq('id', uid).maybeSingle(),
     sb.rpc('is_admin'),
     sb.rpc('my_enforcement'),
   ]);
@@ -222,12 +222,16 @@ async function paintHeader() {
   }
   if (m.acc && m.acc.verification !== 'approved' && !m.admin) {
     const bar = document.createElement('div');
-    bar.className = 'pendingbar';
+    bar.className = 'pendingbar' + (['more_info', 'rejected'].includes(m.acc.verification) ? ' urgent' : '');
+    if (m.acc.verification === 'more_info') {
+      bar.innerHTML = '<div class="wrap"><span><b>נדרש ממך מסמך נוסף</b> כדי שנוכל לאשר את החשבון.</span>' + (location.pathname === '/me' ? '' : '<a class="btn btn-gold btn-sm" href="/me#fix">להשלמה עכשיו</a>') + '</div>';
+      $('.hdr').after(bar); return;
+    }
     bar.innerHTML = '<div class="wrap">' + ({
       unverified: 'ההרשמה לא הושלמה. <a href="/join">להמשך ההרשמה</a>',
       submitted: 'החשבון ממתין לאישור. בינתיים אפשר לצפות במאגר ובלוח הדרושים.',
-      more_info: 'ביקשנו מסמך נוסף. <a href="/join">לפרטים</a>',
-      rejected: 'ההרשמה לא אושרה. <a href="/join">לפרטים</a>',
+      more_info: 'ביקשנו מסמך נוסף. <a href="/me#fix">לפרטים</a>',
+      rejected: '<span><b>ההרשמה לא אושרה.</b></span><a class="btn btn-gold btn-sm" href="/me#fix">לפרטים</a>',
     }[m.acc.verification] || '') + '</div>';
     $('.hdr').after(bar);
   }
@@ -350,6 +354,7 @@ const regionForCity = c => CITY_REGION[(c || '').trim().replace(/\s+/g, ' ').rep
 
 // licenses: one document covers all the codes of the same group (e.g. one driving licence for B and A2)
 const LIC_DOC = { driving: 'רישיון נהיגה', boat: 'תעודת משיט', drone: 'היתר מטיס כטב"מ', pilot: 'רישיון טיס', dive: 'הסמכת צלילה' };
+const VDOC = { id: ['צילום תעודת זהות', 'הצד עם התמונה, כל הפרטים קריאים'], selfie: ['סלפי עם התעודה', 'הפנים והתעודה באותה תמונה'], order: ['מסמך אפוטרופסות', 'צו או מסמך שמראה שאת/ה האפוטרופוס/ית'], other: ['מסמך נוסף', 'לפי מה שכתוב בהודעה'] };
 const LIC_ST = { pending: 'ממתין לאישור', approved: 'מאושר', rejected: 'לא אושר', more_info: 'צריך מסמך ברור יותר' };
 const daysTo = d => d ? Math.ceil((new Date(d + 'T23:59:59') - new Date()) / 864e5) : null;
 function licState(l) {

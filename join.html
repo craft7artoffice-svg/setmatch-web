@@ -13,9 +13,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/site.css?v=1d04f9a9">
+<link rel="stylesheet" href="/assets/site.css?v=30c31588">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.47.10/dist/umd/supabase.min.js"></script>
-<script src="/assets/app.js?v=1d04f9a9"></script>
+<script src="/assets/app.js?v=30c31588"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -668,7 +668,8 @@
       return go(2);
     }
     if (['submitted', 'approved'].includes(M.acc.verification)) return done();
-    if (M.acc.verification === 'more_info' || M.acc.verification === 'rejected') {
+    if (M.acc.verification === 'more_info') return location.replace('/me#fix');
+    if (M.acc.verification === 'rejected') {
       view.insertAdjacentHTML('beforebegin', `<p class="panel" style="margin:24px 0 0">${M.acc.verification === 'more_info' ? 'ביקשנו מסמך או פרט נוסף. עדכנו ושלחו שוב.' : 'ההרשמה לא אושרה. אפשר לתקן ולשלוח שוב, או לפנות אלינו.'}</p>`);
     }
     const docsDone = !!sessionStorage.getItem('sm_docs_' + M.uid);
@@ -686,6 +687,6 @@
     </nav>
   </div>
 </footer>
-<script src="/assets/site.js?v=1d04f9a9"></script>
+<script src="/assets/site.js?v=30c31588"></script>
 </body>
 </html>

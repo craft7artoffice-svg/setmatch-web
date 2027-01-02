@@ -110,7 +110,19 @@ dl.kv dt{color:#5e5d5d}dl.kv dd{margin:0;font-weight:500}
       if (paths.length) { const { error } = await sb.storage.from('verification').remove(paths); if (error) return toast('מחיקת המסמכים נכשלה, האישור לא בוצע.', 'err'); }
       if (await act(sb.rpc('admin_set_verification', { p_account: id, p_state: 'approved', p_note: 'docs deleted: ' + paths.length }), 'אושר. המסמכים נמחקו.')) refresh('acc');
     });
-    $$('[data-more]').forEach(b => b.onclick = async () => { const note = prompt2(b); if (note === null) return; if (await act(sb.rpc('admin_set_verification', { p_account: b.dataset.more, p_state: 'more_info', p_note: note }), 'נשלחה בקשה למסמך נוסף')) refresh('acc'); });
+    $$('[data-more]').forEach(b => b.onclick = async () => {
+      const panel = b.closest('.panel'); let f = $('.more-f', panel);
+      if (!f) {
+        b.closest('.row').insertAdjacentHTML('beforebegin', `<div class="more-f fld" style="margin-top:10px"><b>מה חסר? (המשתמש/ת יראה רק את המסמכים שסימנת)</b>
+          <div class="chips" style="margin-top:6px">${Object.entries(VDOC).map(([k, [l]]) => `<label class="chip"><input type="checkbox" value="${k}"${k === 'id' ? ' checked' : ''}><span>${l}</span></label>`).join('')}</div>
+          <label style="margin-top:8px">הודעה למשתמש/ת</label><textarea class="more-t" rows="2" maxlength="500" placeholder="למשל: הצילום של התעודה מטושטש. אפשר לצלם שוב באור טוב, בלי השתקפות."></textarea></div>`);
+        b.textContent = 'שליחת הבקשה'; $('.more-t', panel).focus(); return;
+      }
+      const docs = $$('input:checked', f).map(i => i.value), note = $('.more-t', f).value.trim();
+      if (!docs.length) return toast('צריך לסמן לפחות מסמך אחד.', 'err');
+      if (!note) return toast('צריך לכתוב הודעה למשתמש/ת.', 'err');
+      if (await act(sb.rpc('admin_set_verification', { p_account: b.dataset.more, p_state: 'more_info', p_note: note, p_docs: docs }), 'הבקשה נשלחה. המשתמש/ת יראה אותה בראש כל עמוד באתר.')) refresh('acc');
+    });
     $$('[data-no]').forEach(b => b.onclick = async () => { const note = prompt2(b); if (note === null) return; if (await act(sb.rpc('admin_set_verification', { p_account: b.dataset.no, p_state: 'rejected', p_note: note }), 'נדחה')) refresh('acc'); });
   }
 
