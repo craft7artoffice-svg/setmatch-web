@@ -10,7 +10,7 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 
 // Hebrew messages for database errors (the database never reveals which word triggered a block)
 const ERR = {
-  TEXT_HAS_CONTACT_DETAILS: 'אי אפשר לשתף פרטי קשר או רשתות חברתיות (טלפון, מייל, קישור, שם משתמש או שם של רשת). כל הפניות עוברות דרך SetMatch.',
+  TEXT_HAS_CONTACT_DETAILS: 'אי אפשר לשתף פרטי קשר או רשתות חברתיות (טלפון, מייל, קישור, שם משתמש או שם של רשת). כל הפניות עוברות דרך SetMatch על מנת ליצור סביבת עבודה בטוחה שתגן עלייך.',
   TEXT_BLOCKED: 'הטקסט לא נשמר כי הוא לא עומד בכללי האתר.',
   INVALID_ID_NUMBER: 'מספר תעודת הזהות לא תקין. כדאי לבדוק שוב את הספרות.',
   INVALID_GUARDIAN_ID: 'מספר תעודת הזהות של ההורה לא תקין.',
