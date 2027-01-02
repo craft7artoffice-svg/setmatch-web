@@ -39,22 +39,64 @@
 <main id="main">
 <!-- noindex -->
 <style>
-.cardtop{display:grid;grid-template-columns:300px minmax(0,1fr);gap:28px;align-items:start}
-.avatar{aspect-ratio:4/5;border-radius:var(--r);overflow:hidden;background:var(--gray-15);border:3px solid var(--c)}
-.avatar img{width:100%;height:100%;object-fit:cover}
-.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-top:16px}
-.gal img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:12px}
-dl.attrs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 20px;margin:16px 0 0}
-dl.attrs div{border-bottom:1px solid var(--gray-15);padding-bottom:8px}
-dl.attrs dt{font-size:13px;color:#5e5d5d}
-dl.attrs dd{margin:0;font-weight:700}
-dialog{border:0;border-radius:var(--r);padding:24px;max-width:520px;width:calc(100% - 32px);box-shadow:0 12px 40px rgb(0 0 0/.3)}
+/* card, identity "spotlight gold" (canvas E3): dark stage on top, white work area below */
+.cs{position:relative;background:var(--dark);color:var(--white);overflow:hidden}
+.cs::before{content:"";position:absolute;top:-160px;left:50%;width:560px;height:560px;margin-left:-280px;background:radial-gradient(closest-side,rgb(242 177 52/.2),rgb(242 177 52/0) 70%);pointer-events:none}
+.cs .wrap{--wrap:1240px;position:relative;padding-block:18px 26px}
+.cs-g{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px;align-items:end}
+.stg{display:grid;grid-template-columns:2fr 1fr;grid-template-rows:240px 240px;gap:8px}
+.stg>*{border-radius:16px;overflow:hidden;background:var(--l1)}
+.stg>:first-child{grid-row:span 2;border-radius:20px}
+.stg img{width:100%;height:100%;object-fit:cover;display:block}
+.stg.one{grid-template-columns:1fr;grid-template-rows:480px}.stg.one>:first-child{grid-row:auto}
+.stg.two{grid-template-rows:480px}.stg.two>:nth-child(2){grid-row:span 1}
+.kind{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--on-dark2)}
+.kind svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2}
+.kind .now{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:var(--l2);color:var(--white);font-weight:700;font-size:12px}
+.kind .now::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--gold);box-shadow:0 0 8px var(--gold)}
+.cs h1{margin:6px 0 0;display:flex;align-items:center;gap:12px;font-size:clamp(40px,6vw,76px);font-weight:800;letter-spacing:-1px;line-height:.95}
+.cs h1 .vc{width:30px;height:30px;font-size:18px}
+.cs .meta{margin-top:10px;color:var(--on-dark2);font-size:17px}
+.acts2{display:flex;gap:10px;margin-top:16px}
+.acts2 .go{flex:1;min-height:56px;border:0;border-radius:16px;background:var(--gold);color:var(--dark);font:inherit;font-weight:800;font-size:17px;cursor:pointer;box-shadow:var(--glow)}
+.acts2 .sq{width:56px;height:56px;border-radius:16px;border:1px solid var(--lb);background:transparent;color:var(--white);display:grid;place-items:center;cursor:pointer;font-size:22px;padding:0}
+.acts2 .sq.on{background:var(--gold);border-color:var(--gold);color:var(--dark)}
+.acts2 .sq svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cs .hint{color:var(--on-dark2)}.cs .hint a{color:var(--white)}
+.cw .wrap{--wrap:1240px}
+.cw-g{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px;align-items:start;padding-block:24px 40px}
+.cw h2{font-size:18px;font-weight:800;margin:0 0 6px}
+.bio{white-space:pre-line;line-height:1.5;margin:0}
+dl.attrs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0}
+dl.attrs div{padding:10px 14px;border-radius:14px;background:var(--gray-15)}
+dl.attrs dt{font-size:12px;color:var(--ink2)}
+dl.attrs dd{margin:0;font-weight:800}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.gal img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:12px;display:block}
+.trust{display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:14px;background:var(--dark);color:var(--white);font-size:14px}
+.trust svg{flex:none;width:18px;height:18px;fill:none;stroke:var(--gold);stroke-width:2}
+.cw .tag{background:transparent;border:1px solid var(--gray-30);font-weight:700}
+dialog{border:0;border-radius:22px;padding:20px;max-width:520px;width:calc(100% - 32px);box-shadow:0 12px 40px rgb(0 0 0/.3)}
 dialog::backdrop{background:rgb(47 46 46/.6)}
-@media(max-width:820px){.cardtop{grid-template-columns:1fr}dl.attrs{grid-template-columns:1fr}}
+@media(max-width:820px){
+  .cs .wrap{padding:0 0 14px}
+  .cs-g{grid-template-columns:1fr;gap:0}
+  .stg,.stg.one,.stg.two{grid-template-columns:1fr;grid-template-rows:auto}
+  .stg>*{display:none}.stg>:first-child{display:block;position:relative;border-radius:0;aspect-ratio:4/5;max-height:72vh}
+  .stg>:first-child::after{content:"";position:absolute;inset:auto 0 0 0;height:55%;background:linear-gradient(transparent,var(--dark))}
+  .cs-i{padding:0 var(--gut);margin-top:-124px;position:relative;z-index:1}
+  .cs h1{font-size:44px}
+  .cs .meta{font-size:14px;margin-top:4px}
+  .acts2{position:fixed;inset-inline:0;bottom:calc(56px + env(safe-area-inset-bottom));z-index:30;margin:0;padding:10px var(--gut);background:var(--dark);border-top:1px solid var(--l2)}
+  .acts2 .go{min-height:52px}.acts2 .sq{width:52px;height:52px}
+  body:has(.acts2) main{padding-bottom:76px}
+  .cw-g{grid-template-columns:1fr;gap:18px;padding-block:16px 24px}
+  dl.attrs{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 </style>
-<section class="section"><div class="wrap" id="view"><div class="skel" role="status" aria-label="טוען"><i></i><i></i><i></i></div></div></section>
+<div id="view"><section class="section"><div class="wrap"><div class="skel" role="status" aria-label="טוען"><i></i><i></i><i></i></div></div></section></div>
 <dialog id="dlg-req" aria-labelledby="rq-t"><form method="dialog" id="rq">
-  <h2 id="rq-t" style="font-size:22px;font-weight:800">פנייה דרך SetMatch</h2>
+  <h2 id="rq-t" style="font-size:22px;font-weight:800">פנייה אישית</h2>
   <p class="muted" id="rq-sub" style="margin:6px 0 12px">כל פנייה נבדקת אצלנו לפני שהיא מועברת. בלי טלפון, מייל או קישורים.</p>
   <div class="fld"><label for="rq-m">ההודעה</label><textarea id="rq-m" maxlength="1000" required></textarea></div>
   <p class="err" id="rq-e" role="alert"></p>
@@ -69,28 +111,39 @@ dialog::backdrop{background:rgb(47 46 46/.6)}
     const V = $('#view');
     if (!c) { V.innerHTML = '<div class="panel"><h2>הכרטיס לא זמין</h2><p class="sub">ייתכן שהוא עוד לא אושר, הוסתר, או שאין לך הרשאה לראות אותו.</p><a class="btn btn-line" href="/directory">חזרה למאגר</a></div>'; return; }
     document.title = c.first_name + ' · SetMatch';
-    const g = grpOf(c.roles, R), col = g === 'pro' ? 'var(--gold)' : 'var(--gold)';
-    document.documentElement.style.setProperty('--bar', col);
+    const g = grpOf(c.roles, R);
     const own = c.owner === M.uid;
     const today = c.available_today === new Date().toLocaleDateString('en-CA');
     const defs = Object.fromEntries(R.attrs.map(d => [d.id, d]));
     const rows = Object.entries(c.attrs || {}).filter(([k]) => defs[k]).sort((a, b) => defs[a[0]].sort - defs[b[0]].sort);
-    V.innerHTML = `<div class="cardtop" style="--c:${col}">
-      <div><div class="avatar" id="av" aria-hidden="true"></div></div>
-      <div>
-        <div class="chips" style="margin-bottom:8px">${c.roles.map(r => `<span class="tag" style="--c:${R.roleGrp[r] === 'pro' ? 'var(--gold)' : 'var(--gold)'}">${esc(R.roleName[r])}</span>`).join('')}${c.is_minor ? '<span class="tag badge-minor">קטינ/ה · בניהול הורה</span>' : ''}${today ? '<span class="tag" style="--c:var(--teal-12)">זמינ/ה היום</span>' : ''}</div>
-        <h1 style="font-size:clamp(30px,4vw,42px);font-weight:800">${esc(c.first_name)}</h1>
-        <p class="muted">${esc(R.regionName[c.region] || '')}${!c.is_minor && c.age_band ? ' · גיל ' + esc(c.age_band) : ''}</p>
-        ${c.bio ? `<p style="margin-top:12px;white-space:pre-line">${esc(c.bio)}</p>` : ''}
-        <div id="lics"></div>
-        <dl class="attrs">${rows.map(([k, v]) => `<div><dt>${esc(defs[k].name_he)}</dt><dd>${esc(fmtAttr(defs[k], v))}</dd></div>`).join('')}</dl>
-        <div class="row">${own ? '<a class="btn btn-gold" href="/me">עריכת הכרטיס שלי</a>' :
-          `<button class="btn btn-gold" id="req" type="button">פנייה דרך SetMatch</button><button type="button" class="sv sv-big" data-save="${c.id}" data-name="${esc(c.first_name)}"><span aria-hidden="true">☆</span><b>שמירה לרשימה</b></button><button class="btn btn-line btn-sm" id="rep" type="button">דיווח או חסימה</button>`}</div>
+    const kindIc = g === 'pro' ? '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 012-2h2a2 2 0 012 2v2"/>' : '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/>';
+    const kindName = { talent: 'טאלנט', pro: 'בעל/ת מקצוע', both: 'טאלנט ובעל/ת מקצוע' }[g] || '';
+    const star = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>';
+    const flag = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg>';
+    V.innerHTML = `<section class="cs dk"><div class="wrap"><div class="cs-g">
+      <div class="stg" id="stg" aria-label="תמונות"><div id="av"></div></div>
+      <div class="cs-i">
+        <div class="kind"><span><svg viewBox="0 0 24 24" aria-hidden="true">${kindIc}</svg> ${kindName}</span><span>·</span><span>${c.roles.map(r => esc(R.roleName[r])).join(' · ')}</span>${today ? '<span class="now">זמינ/ה היום</span>' : ''}${c.is_minor ? '<span class="now">קטינ/ה · בניהול הורה</span>' : ''}</div>
+        <h1>${esc(c.first_name)} <span class="vc" title="חשבון מאומת" aria-label="מאומת/ת">✓</span></h1>
+        <p class="meta">${esc(R.regionName[c.region] || '')}${!c.is_minor && c.age_band ? ' · ' + esc(c.age_band) : ''}</p>
+        ${own ? '<div class="acts2"><a class="go" href="/me" style="display:grid;place-items:center;text-decoration:none">עריכת הכרטיס שלי</a></div>' :
+          `<div class="acts2"><button class="go" id="req" type="button">פנייה אישית</button><button type="button" class="sq sv-big" data-save="${c.id}" data-name="${esc(c.first_name)}" aria-label="שמירה לרשימה" title="שמירה לרשימה"><span aria-hidden="true">☆</span></button><button class="sq" id="rep" type="button" aria-label="דיווח או חסימה" title="דיווח או חסימה">${flag}</button></div>`}
         ${!own && M.acc?.verification !== 'approved' ? '<p class="hint" style="margin-top:8px">פנייה אפשרית אחרי שהחשבון שלך אושר.</p>' : ''}
         <p class="hint" id="lockmsg" style="margin-top:8px" hidden></p>
         ${c.is_minor && !own ? '<p class="hint" style="margin-top:8px">פנייה לקטינ/ה נבדקת אצלנו ומגיעה להורה.</p>' : ''}
-      </div></div>
-      <div class="gal" id="gal"></div><div id="rvs"></div>`;
+      </div></div></div></section>
+      <section class="cw"><div class="wrap"><div class="cw-g">
+        <div style="display:grid;gap:18px">
+          ${c.bio ? `<div><h2>קצת עליי</h2><p class="bio">${esc(c.bio)}</p></div>` : ''}
+          <div id="galw" hidden><h2>תמונות</h2><div class="gal" id="gal"></div></div>
+          <div id="rvs"></div>
+        </div>
+        <div style="display:grid;gap:12px">
+          ${rows.length ? `<dl class="attrs">${rows.map(([k, v]) => `<div><dt>${esc(defs[k].name_he)}</dt><dd>${esc(fmtAttr(defs[k], v))}</dd></div>`).join('')}</dl>` : ''}
+          <div id="lics"></div>
+          <div class="trust"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>כל הפניות עוברות דרך SetMatch · בלי טלפון, מייל או קישורים</div>
+        </div>
+      </div></div></section>`;
     if (!own) { await loadSaved().catch(() => {}); if (SAVED.ids) { paintSaveBtns(V); bindSaveBtns(V); } }
     const { data: lics } = await sb.rpc('card_licenses', { p_owner: c.owner });
     if ((lics || []).length) $('#lics').innerHTML = `<div class="chips" style="margin-top:12px" aria-label="רישיונות מאומתים">${lics.map(l => `<span class="tag" style="--c:var(--teal-12)">✓ ${esc(l.name_he)}</span>`).join('')}</div><p class="lic-note"><strong>✓ רישיונות שנבדקו מול מסמך ובתוקף.</strong> הבדיקה שלנו היא בדיקה של המסמך שהועלה בלבד, ואינה מחליפה את הבדיקה שלכם. האחריות לנכונות הפרטים היא של בעל/ת הכרטיס. לפני עבודה שדורשת רישיון, מומלץ לבקש לראות את הרישיון הפיזי בתוקף.</p>`;
@@ -101,9 +154,11 @@ dialog::backdrop{background:rgb(47 46 46/.6)}
       if (!canContact) { $('#lockmsg').hidden = false; $('#lockmsg').innerHTML = `🔒 שליחת פנייה נפתחת כשההתקדמות שלך מגיעה ל-${(R.thr && R.thr.contact) || 100}%. <a href="/me">להשלמת הכרטיס</a>`; }
     }
     const av = await mediaUrl(c.avatar_path);
-    $('#av').innerHTML = av ? `<img src="${av}" alt="${esc(c.first_name)}">` : '';
-    const urls = await Promise.all((c.media || []).map(mediaUrl));
-    $('#gal').innerHTML = urls.filter(Boolean).map((u, i) => `<img src="${u}" alt="${esc(c.first_name)}, תמונה ${i + 1}" loading="lazy">`).join('');
+    const urls = (await Promise.all((c.media || []).filter(m => m !== c.avatar_path).map(mediaUrl))).filter(Boolean);
+    const stage = [av, ...urls].filter(Boolean).slice(0, 3);
+    $('#stg').className = 'stg' + (stage.length === 1 ? ' one' : stage.length === 2 ? ' two' : '');
+    $('#stg').innerHTML = stage.length ? stage.map((u, i) => `<div><img src="${u}" alt="${esc(c.first_name)}${i ? ', תמונה ' + (i + 1) : ''}"${i ? ' loading="lazy"' : ''}></div>`).join('') : '<div></div>';
+    if (urls.length) { $('#galw').hidden = false; $('#gal').innerHTML = urls.map((u, i) => `<img src="${u}" alt="${esc(c.first_name)}, תמונה ${i + 2}" loading="lazy">`).join(''); }
     paintCardReviews($('#rvs'), c.owner, own).catch(() => {});
     if (own) return;
     $('#req').onclick = () => {
