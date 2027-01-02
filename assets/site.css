@@ -671,3 +671,10 @@ html.pw-open{overflow:hidden}
 /* install button: phone menu only; header items never wrap */
 @media (min-width:821px){.nav-inst{display:none}}
 .nav a,.hdr .acts .btn{white-space:nowrap}
+/* attention items: full gold with white text */
+.bell .cnt{background:var(--gold);color:var(--white);min-width:22px;height:22px;line-height:18px;font-size:13px;top:2px}
+.bell.has{color:var(--gold)}
+.bell.has svg{stroke-width:2.4}
+.bellp a b{color:var(--white)}
+.fix-msg{background:var(--gold);color:var(--white);border-inline-start:0;font-weight:700}
+.fix-msg small{color:var(--white);opacity:.9;font-weight:400}

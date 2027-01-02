@@ -235,6 +235,7 @@ async function paintBell() {
   const c = w.querySelector('.cnt'), b = w.querySelector('.bell');
   const was = +(c.textContent || 0);
   c.hidden = !total; c.textContent = total > 9 ? '9+' : String(total);
+  b.classList.toggle('has', !!total);
   if (total > was && !SM_CALM()) { b.classList.remove('ring'); void b.offsetWidth; b.classList.add('ring'); }
   b.setAttribute('aria-label', total ? `${total} דברים מחכים לך` : 'אין עדכונים חדשים');
   try { if ('setAppBadge' in navigator) total ? navigator.setAppBadge(total) : navigator.clearAppBadge(); } catch (_) {}
