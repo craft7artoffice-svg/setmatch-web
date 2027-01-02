@@ -13,9 +13,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/site.css?v=8703cc33">
+<link rel="stylesheet" href="/assets/site.css?v=1d04f9a9">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.47.10/dist/umd/supabase.min.js"></script>
-<script src="/assets/app.js?v=8703cc33"></script>
+<script src="/assets/app.js?v=1d04f9a9"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -97,7 +97,7 @@ dialog::backdrop{background:rgb(47 46 46/.6)}
     if (!own && M.acc?.verification === 'approved' && !M.admin) {
       const { data: ok } = await sb.rpc('meets_threshold', { p_feature: 'contact' });
       canContact = !!ok;
-      if (!canContact) { $('#lockmsg').hidden = false; $('#lockmsg').innerHTML = `🔒 שליחת פנייה נפתחת כשהכרטיס שלך מלא ב-${(R.thr && R.thr.contact) || 80}%. <a href="/me">להשלמת הכרטיס</a>`; }
+      if (!canContact) { $('#lockmsg').hidden = false; $('#lockmsg').innerHTML = `🔒 שליחת פנייה נפתחת כשההתקדמות שלך מגיעה ל-${(R.thr && R.thr.contact) || 100}%. <a href="/me">להשלמת הכרטיס</a>`; }
     }
     const av = await mediaUrl(c.avatar_path);
     $('#av').innerHTML = av ? `<img src="${av}" alt="${esc(c.first_name)}">` : '';
@@ -135,6 +135,6 @@ dialog::backdrop{background:rgb(47 46 46/.6)}
     </nav>
   </div>
 </footer>
-<script src="/assets/site.js?v=8703cc33"></script>
+<script src="/assets/site.js?v=1d04f9a9"></script>
 </body>
 </html>

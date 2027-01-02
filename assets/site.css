@@ -624,3 +624,6 @@ mark.sus{background:rgba(218,165,32,.35);color:inherit;border-radius:3px;padding
 .jn-bardlg .jn-pc-img{height:70px}
 @media (prefers-reduced-motion:reduce){.jn-bar>i>b{transition:none}}
 #mebar button{cursor:pointer}
+
+.cc-sub{margin:14px 0 6px;font-size:17px;font-weight:800}
+.cc-opt{margin-top:12px}.cc-opt summary{cursor:pointer;font-weight:700;padding:6px 0}

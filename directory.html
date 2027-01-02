@@ -13,9 +13,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/site.css?v=8703cc33">
+<link rel="stylesheet" href="/assets/site.css?v=1d04f9a9">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.47.10/dist/umd/supabase.min.js"></script>
-<script src="/assets/app.js?v=8703cc33"></script>
+<script src="/assets/app.js?v=1d04f9a9"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -117,8 +117,8 @@
   const filtering = () => !!($('#q-role').value || $('#q-reg').value || $('#q-today').checked ||
     $$('[data-f]').some(el => el.dataset.t === 'range' ? $$('input', el).some(i => i.value !== '') : $('select', el).value));
   const render = async () => {
-    const min = (R.thr && R.thr.search) || 80, f = filtering();
-    const full = ALL.filter(c => (c.completion || 0) >= min), part = ALL.filter(c => (c.completion || 0) < min).sort((a, b) => a.created_at.localeCompare(b.created_at));
+    const min = (R.thr && R.thr.search) || 75, f = filtering();
+    const full = ALL.filter(c => (c.completion || 0) >= min).sort((a, b) => (b.quality || 0) - (a.quality || 0)), part = ALL.filter(c => (c.completion || 0) < min).sort((a, b) => a.created_at.localeCompare(b.created_at));
     const list = f ? full.filter(match) : [...full.filter(match), ...part.filter(match)];
     $('#count').textContent = list.length ? `${list.length} כרטיסים` : '';
     $('#grid').innerHTML = list.length ? list.map(c => {
@@ -137,7 +137,7 @@
   (async () => {
     await requireLogin(); R = await ref();
     $('#q-reg').innerHTML += R.regions.map(r => `<option value="${r.id}">${esc(r.name_he)}</option>`).join('');
-    const { data } = await sb.from('cards').select('id,first_name,roles,region,attrs,avatar_path,is_minor,age_band,available_today,completion,created_at').eq('status', 'approved').order('approved_at', { ascending: false }).limit(1000);
+    const { data } = await sb.from('cards').select('id,first_name,roles,region,attrs,avatar_path,is_minor,age_band,available_today,completion,quality,created_at').eq('status', 'approved').order('approved_at', { ascending: false }).limit(1000);
     ALL = data || [];
     paintFilters(); render();
     $$('.seg button').forEach(b => b.addEventListener('click', () => {
@@ -158,6 +158,6 @@
     </nav>
   </div>
 </footer>
-<script src="/assets/site.js?v=8703cc33"></script>
+<script src="/assets/site.js?v=1d04f9a9"></script>
 </body>
 </html>

@@ -59,7 +59,7 @@ dialog::backdrop{background:rgb(47 46 46/.6)}
     if (!own && M.acc?.verification === 'approved' && !M.admin) {
       const { data: ok } = await sb.rpc('meets_threshold', { p_feature: 'contact' });
       canContact = !!ok;
-      if (!canContact) { $('#lockmsg').hidden = false; $('#lockmsg').innerHTML = `🔒 שליחת פנייה נפתחת כשהכרטיס שלך מלא ב-${(R.thr && R.thr.contact) || 80}%. <a href="/me">להשלמת הכרטיס</a>`; }
+      if (!canContact) { $('#lockmsg').hidden = false; $('#lockmsg').innerHTML = `🔒 שליחת פנייה נפתחת כשההתקדמות שלך מגיעה ל-${(R.thr && R.thr.contact) || 100}%. <a href="/me">להשלמת הכרטיס</a>`; }
     }
     const av = await mediaUrl(c.avatar_path);
     $('#av').innerHTML = av ? `<img src="${av}" alt="${esc(c.first_name)}">` : '';

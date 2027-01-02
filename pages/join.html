@@ -36,9 +36,10 @@
     const B = $('#jnbar'); if (!B) return;
     B.hidden = step > n || !lab.length;
     $('#jbS').textContent = `שלב ${cur} מתוך ${n} · ${step === 2 && BAR.ch ? BAR.ch : lab[cur - 1]}`;
-    const showPct = step === 2 && !isAgency() && BAR.pct != null;
-    $('#jbP').textContent = showPct ? `הכרטיס מלא ${BAR.pct}%` : '';
-    barSet(B, showPct ? BAR.pct : (cur - 0.5) / n * 100, showPct);
+    const showPct = !isAgency();
+    const v = step === 1 ? (P && P.id_number && M.acc.verification !== 'unverified' ? 25 : 0) : step === 2 ? (BAR.pct ?? 25) : 50;
+    $('#jbP').textContent = showPct ? `ההתקדמות ${v}%` : '';
+    barSet(B, showPct ? v : (cur - 0.5) / n * 100, showPct);
   }
   function openBar() {
     if (step !== 2 || isAgency() || !$('#pcard')) return;
@@ -375,7 +376,8 @@
     const roles = R.roles.filter(r => !minor || r.grp === 'talent');
     const grp = () => grpOf(st.roles, R);
     const scopes = () => new Set(['shared', ...(grp() === 'both' ? ['talent', 'pro'] : [grp()])]);
-    const reqOf = topics => R.attrs.filter(d => d.required && topics.includes(d.topic) && scopes().has(d.scope) && (!minor || d.allowed_minors));
+    const forRoles = d => !d.stage_roles || !st.roles.length || d.stage_roles.some(r => st.roles.includes(r));
+    const reqOf = topics => R.attrs.filter(d => d.required && topics.includes(d.topic) && scopes().has(d.scope) && (!minor || d.allowed_minors) && forRoles(d));
     const chapters = () => {
       const list = [{ k: 'roles', l: 'תחומים', t: 'מה את/ה עושה?', lead: 'בחירה אחת לפחות. לפי הבחירה נבנים שאר החלקים: רק מה שרלוונטי לתחומים שבחרת.', need: 'חובה' }];
       if (!st.roles.length) return list;
@@ -403,13 +405,13 @@
     const paintCard = () => {
       const CH = chapters(), reqAll = CH.flatMap(c => c.attrs || []);
       const filled = reqAll.filter(d => st.vals[d.id] != null).length + (st.roles.length ? 1 : 0) + (st.region ? 1 : 0);
-      const pct = Math.round(10 + 45 * filled / Math.max(1, reqAll.length + 2));
+      const pct = Math.min(50, Math.round(25 + 25 * filled / Math.max(1, reqAll.length + 2)));
       const pa = st.vals.playing_age;
       $('#pcard').innerHTML = `<div class="jn-pc-img">התמונה תתווסף בשלב 3</div><div class="jn-pc-b"><strong>${esc(P.first_name || '')}</strong>
         <span>${[band(age), R.regionName[st.region], pa && pa[0] ? `מגלמ/ת ${pa[0]}–${pa[1] || ''}` : ''].filter(Boolean).map(esc).join(' · ')}</span>
         <div class="jn-pc-tags">${st.roles.slice(0, 4).map(r => `<i data-g="${R.roleGrp[r]}">${esc(R.roleName[r])}</i>`).join('')}</div></div>`;
-      $('#pmeter').innerHTML = `<div class="jn-m-h"><span>הכרטיס מלא</span><span>${pct}%</span></div><div class="jn-m"><b style="width:${pct}%"></b><s></s></div>
-        <small>החובה מספיקה כדי לשלוח לאישור. שליחת פניות, הגשת מועמדות, הופעה בחיפוש והתראות התאמה נפתחות ב-80%.</small>`;
+      $('#pmeter').innerHTML = `<div class="jn-m-h"><span>ההתקדמות שלך</span><span>${pct}%</span></div><div class="jn-m"><b style="width:${pct}%"></b><s></s></div>
+        <small>50%: הבסיס מלא · 75%: אחרי אישור הכרטיס עם 3 תמונות, מופיעים במאגר · 100%: נפתחים פניות ומועמדות.</small>`;
       BAR.pct = pct; BAR.ch = CH[st.ch]?.t || ''; BAR.missing = CH.flatMap(c => (c.attrs || []).filter(d => st.vals[d.id] == null).map(d => d.name_he)).concat(st.roles.length ? [] : ['תחום']).concat(st.region ? [] : ['אזור עבודה']).slice(0, 8);
       paintBar();
       if (lastPct !== pct) animMeter($('#pmeter'), lastPct, pct);
