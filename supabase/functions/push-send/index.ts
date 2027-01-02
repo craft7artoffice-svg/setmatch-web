@@ -16,7 +16,7 @@ Deno.serve(async () => {
   const ok: string[] = [], gone: string[] = [];
   let sent = 0;
   for (const r of rows || []) {
-    const payload = JSON.stringify({ title: r.title, body: r.body, url: r.url, tag: 'sm-' + r.id });
+    const payload = JSON.stringify({ title: r.title, body: r.body, url: r.url, tag: 'sm-' + r.id, badge: typeof r.badge === 'number' ? r.badge : undefined });
     for (const s of r.subs || []) {
       try {
         await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 86400, urgency: 'normal' });

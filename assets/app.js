@@ -237,6 +237,7 @@ async function paintBell() {
   c.hidden = !total; c.textContent = total > 9 ? '9+' : String(total);
   if (total > was && !SM_CALM()) { b.classList.remove('ring'); void b.offsetWidth; b.classList.add('ring'); }
   b.setAttribute('aria-label', total ? `${total} דברים מחכים לך` : 'אין עדכונים חדשים');
+  try { if ('setAppBadge' in navigator) total ? navigator.setAppBadge(total) : navigator.clearAppBadge(); } catch (_) {}
   w.querySelector('.bellp').innerHTML = list.length
     ? list.map(x => `<a href="${x.u}"><b>${x.n}</b><span>${esc(x.t)}</span></a>`).join('')
     : '<p>אין עדכונים חדשים. נעדכן כאן כשמשהו יחכה לך.</p>';

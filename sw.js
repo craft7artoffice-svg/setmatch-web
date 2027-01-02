@@ -11,6 +11,7 @@ self.addEventListener('fetch', e => {
 // web push: show the notification, open the right page on tap
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data ? e.data.json() : {}; } catch (_) { d = { title: 'SetMatch', body: e.data ? e.data.text() : '' }; }
+  if (typeof d.badge === 'number' && self.navigator && 'setAppBadge' in self.navigator) { try { d.badge ? self.navigator.setAppBadge(d.badge) : self.navigator.clearAppBadge(); } catch (_) {} }
   e.waitUntil(self.registration.showNotification(d.title || 'SetMatch', {
     body: d.body || '', tag: d.tag || undefined, dir: 'rtl', lang: 'he',
     icon: '/assets/icon-192.png', badge: '/assets/icon-192.png', data: { url: d.url || '/me' }
