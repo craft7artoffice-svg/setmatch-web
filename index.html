@@ -178,7 +178,7 @@
     { k: 'talents', label: 'טאלנטים', c: 'var(--gold)' },
     { k: 'pros', label: 'אנשי הפקה', c: 'var(--teal)' },
     { k: 'jobs', label: 'עבודות שפורסמו', c: 'var(--dark)' },
-    { k: 'matches_month', label: 'התאמות שנשלחו החודש', c: 'var(--dark)' },
+    { k: 'matches', label: 'התאמות שנמצאו', c: 'var(--dark)' },
   ];
   const paintStats = v => document.getElementById('statGrid').innerHTML = stats.map(s =>
     `<div class="stat" style="--c:${s.c}"><b>${v ? Number(v[s.k] || 0).toLocaleString('he-IL') : '–'}</b><span>${s.label}</span></div>`).join('');

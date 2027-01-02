@@ -282,3 +282,17 @@ do $$ declare f text; begin
     execute format('grant execute on function public.%s to authenticated', f);
   end loop;
 end $$;
+
+-- home page counter: matches found since launch (accepted requests + shortlisted or hired applications); it never resets
+create or replace function public.public_stats() returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object(
+    'talents', (select count(*) from public.cards c where c.status = 'approved'
+                and exists (select 1 from public.roles r where r.id = any(c.roles) and r.grp = 'talent')),
+    'pros',    (select count(*) from public.cards c where c.status = 'approved'
+                and exists (select 1 from public.roles r where r.id = any(c.roles) and r.grp = 'pro')),
+    'jobs',    (select count(*) from public.jobs where status in ('approved','closed')),
+    'matches', (select count(*) from public.contact_requests where status = 'accepted')
+             + (select count(*) from public.applications where status in ('shortlisted','hired'))
+  )
+$$;
