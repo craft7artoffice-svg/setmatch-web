@@ -593,3 +593,22 @@ mark.sus{background:rgba(218,165,32,.35);color:inherit;border-radius:3px;padding
 @keyframes sm-in-l{to{transform:none;opacity:1}}
 @keyframes sm-in-r{to{transform:none;opacity:1}}
 @keyframes sm-open{to{transform:rotate(25deg) translateY(-3px)}}
+
+/* sticky progress bar in registration */
+.jn-bar{position:sticky;top:var(--hdr,74px);z-index:4;background:var(--white);border-bottom:1px solid var(--gray-30);box-shadow:0 4px 10px rgb(47 46 46/.06)}
+.jn-bar button{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;max-width:1180px;margin:0 auto;min-height:40px;padding:0 20px;border:0;background:none;font:inherit;font-size:14px;font-weight:700;color:var(--dark);cursor:default;box-sizing:border-box}
+.jn-bar button span:last-child{color:#6b6a6a}
+.jn-bar i{display:block;height:4px;background:var(--gray-15)}
+.jn-bar b{display:block;height:4px;background:var(--jn-accent);width:0;transition:width .6s cubic-bezier(.2,.8,.2,1)}
+@media (min-width:901px){
+  .jn-bar:not(.away){display:none}
+  .jn-side{top:calc(var(--hdr,74px) + 60px)}
+}
+@media (max-width:900px){
+  .jn-bar button{cursor:pointer;padding:0 14px}
+  .jn-bar button span:last-child:not(:empty)::after{content:' ▾'}
+  .jn-s2 .jn-side{display:none}
+  .jn-ch-f,.jn-foot{position:sticky;bottom:0;z-index:3;background:var(--white);margin-inline:-14px;padding:10px 14px;box-shadow:0 -6px 14px rgb(47 46 46/.08)}
+}
+.jn-bardlg .jn-pc-img{height:70px}
+@media (prefers-reduced-motion:reduce){.jn-bar b{transition:none}}

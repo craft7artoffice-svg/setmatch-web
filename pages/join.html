@@ -7,6 +7,7 @@
   <h1 id="title">הרשמה ל-SetMatch</h1>
   <p id="lead"></p>
 </div></section>
+<div class="jn-bar" id="jnbar" hidden><button type="button" id="jnbarBtn" aria-label="ההתקדמות שלך"><span id="jbS"></span><span id="jbP"></span></button><i aria-hidden="true"><b id="jbF"></b></i></div>
 <div class="jn-wrap jn-body">
   <div id="view"><div class="skel" role="status" aria-label="טוען"><i></i><i></i><i></i></div></div>
 </div>
@@ -28,6 +29,26 @@
     }
   }
   function saveGroups() { try { localStorage.setItem(GKEY(), JSON.stringify(GRP)); } catch (e) {} }
+  // sticky progress bar (desktop: when the steps scroll away; mobile: always at the top)
+  const BAR = { pct: null, ch: '', missing: [] };
+  function paintBar() {
+    const lab = isAgency() ? LAB_A : LAB_P, n = lab.length, cur = Math.min(step, n);
+    const B = $('#jnbar'); if (!B) return;
+    B.hidden = step > n || !lab.length;
+    $('#jbS').textContent = `שלב ${cur} מתוך ${n} · ${step === 2 && BAR.ch ? BAR.ch : lab[cur - 1]}`;
+    const showPct = step === 2 && !isAgency() && BAR.pct != null;
+    $('#jbP').textContent = showPct ? `הכרטיס מלא ${BAR.pct}%` : '';
+    $('#jbF').style.width = (showPct ? BAR.pct : Math.round((cur - 0.5) / n * 100)) + '%';
+  }
+  function openBar() {
+    if (step !== 2 || isAgency() || !$('#pcard')) return;
+    const d = document.createElement('dialog'); d.className = 'rpt jn-bardlg';
+    d.innerHTML = `<form method="dialog"><h2 style="margin:0;font-size:22px">ההתקדמות שלך</h2>
+      <div class="jn-pc">${$('#pcard').innerHTML}</div><div class="jn-meter">${$('#pmeter').innerHTML}</div>
+      ${BAR.missing.length ? `<p class="jn-tip"><b>עוד חסר:</b> ${BAR.missing.map(esc).join(', ')}</p>` : '<p class="jn-tip">כל פרטי החובה מולאו ✓</p>'}
+      <button class="btn btn-dark" value="x">סגירה</button></form>`;
+    document.body.append(d); d.addEventListener('close', () => d.remove()); d.showModal();
+  }
   function paintSteps() {
     const lab = isAgency() ? LAB_A : LAB_P;
     const cur = Math.min(step, lab.length) - 1; // submit counts as the last step
@@ -36,6 +57,7 @@
     document.documentElement.style.setProperty('--bar', a);
     $('#steps').style.gridTemplateColumns = `repeat(${lab.length}, minmax(0,1fr))`;
     $('#steps').innerHTML = lab.map((t, i) => `<div class="${i === cur ? 'on' : i < cur ? 'done' : ''}"${i === cur ? ' aria-current="step"' : ''}><i></i><span>${i + 1} · ${t}${i < cur ? ' ✓' : ''}</span></div>`).join('');
+    paintBar();
     const H = isAgency()
       ? [['רישום סוכנות', 'רישום סוכנות', 'הסוכנות לא מופיעה במאגר. היא נכנסת לאתר דרך נציג/ה אחד/ת שלוקח/ת אחריות על כל הפניות שלה.'], ['רישום סוכנות', 'פרטי הסוכנות', 'מה שיופיע לטאלנטים ולבעלי המקצוע כשהסוכנות פונה אליהם.'], ['רישום סוכנות', 'כמעט סיימנו', 'עוד בדיקה אחרונה ושולחים לאישור.']]
       : [['רישום אישי', 'נעים מאוד להכיר!', 'כדי להתחיל יש לבחור את סוג הרישום ולמלא תאריך לידה מדויק ואמיתי.'], ['רישום אישי', 'ככה ימצאו אותך', 'כל פרט כאן הופך לסינון במאגר ולהתאמה אוטומטית למשרות. ככל שהפרטים מדויקים יותר, ההתאמות מדויקות יותר.'], ['רישום אישי', 'תמונות וסרטון', 'תמונות טבעיות ועדכניות. כל תמונה נבדקת לפני שמישהו רואה אותה.'], ['רישום אישי', 'כמעט סיימנו', 'עוד בדיקה אחרונה ושולחים לאישור.']];
@@ -56,11 +78,18 @@
     MYLIC = (await sb.from('member_licenses').select('*').eq('owner', M.uid)).data || [];
     loadGroups();
   }
+  {
+    const setH = () => document.documentElement.style.setProperty('--hdr', (document.querySelector('.hdr')?.offsetHeight || 64) + 'px');
+    setH(); addEventListener('resize', setH);
+    const B = document.getElementById('jnbar');
+    if (B && 'IntersectionObserver' in window) new IntersectionObserver(es => B.classList.toggle('away', !es[0].isIntersecting)).observe(document.getElementById('steps'));
+    document.getElementById('jnbarBtn')?.addEventListener('click', () => openBar());
+  }
   function go(i) { step = Math.max(1, i); paintSteps(); [null, s1, isAgency() ? sAgency : s2, isAgency() ? sSubmit : s3, sSubmit][step](); scrollTo({ top: 0 }); const v = $('#view'); v.classList.remove('jn-in'); void v.offsetWidth; v.classList.add('jn-in'); }
 
   // already submitted
   function done() {
-    $('#steps').innerHTML = '';
+    $('#steps').innerHTML = ''; $('#jnbar').hidden = true;
     const v = M.acc.verification;
     $('#kicker').textContent = v === 'approved' ? 'החשבון אושר' : 'בבדיקה';
     $('#title').textContent = v === 'approved' ? 'ברוכים הבאים 🎉' : 'ההרשמה נשלחה';
@@ -381,6 +410,8 @@
         <div class="jn-pc-tags">${st.roles.slice(0, 4).map(r => `<i data-g="${R.roleGrp[r]}">${esc(R.roleName[r])}</i>`).join('')}</div></div>`;
       $('#pmeter').innerHTML = `<div class="jn-m-h"><span>הכרטיס מלא</span><span>${pct}%</span></div><div class="jn-m"><b style="width:${pct}%"></b><s></s></div>
         <small>החובה מספיקה כדי לשלוח לאישור. שליחת פניות, הגשת מועמדות, הופעה בחיפוש והתראות התאמה נפתחות ב-80%.</small>`;
+      BAR.pct = pct; BAR.ch = CH[st.ch]?.t || ''; BAR.missing = CH.flatMap(c => (c.attrs || []).filter(d => st.vals[d.id] == null).map(d => d.name_he)).concat(st.roles.length ? [] : ['תחום']).concat(st.region ? [] : ['אזור עבודה']).slice(0, 8);
+      paintBar();
       if (lastPct !== pct) animMeter($('#pmeter'), lastPct, pct);
       lastPct = pct;
     };
