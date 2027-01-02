@@ -1,0 +1,3 @@
+-- Applied via the Supabase tool as "verification_request_details":
+-- accounts.verification_note / verification_docs / verification_req_at (members can read, only admins write: guard_accounts),
+-- admin_set_verification(p_account, p_state, p_note, p_docs) stores the message and the requested documents (note required for more_info/rejected).
