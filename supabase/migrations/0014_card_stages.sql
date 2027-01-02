@@ -51,7 +51,7 @@ as $$
 declare s1 boolean; s2 boolean; s3 boolean; s4 boolean; v jsonb := coalesce(p_pub,'{}'::jsonb) || coalesce(p_priv,'{}'::jsonb);
 begin
   s1 := exists (select 1 from public.accounts a join public.accounts_private p on p.id = a.id
-                where a.id = p_owner and p.id_number is not null and a.verification in ('submitted','approved'));
+                where a.id = p_owner and p.id_number is not null and a.verification in ('submitted','approved','more_info','rejected'));
   if not s1 then return 0; end if;
   s2 := coalesce(cardinality(p_roles),0) > 0 and p_region is not null
         and not exists (select 1 from public.stage_fields('base', p_roles, p_minor) f where not v ? f.id);
