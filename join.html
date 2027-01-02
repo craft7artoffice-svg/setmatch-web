@@ -71,6 +71,7 @@
     const cur = Math.min(step, lab.length) - 1; // submit counts as the last step
     const a = accent();
     document.documentElement.style.setProperty('--jn-accent', a);
+    document.documentElement.style.setProperty('--bar', a);
     $('#steps').style.gridTemplateColumns = `repeat(${lab.length}, minmax(0,1fr))`;
     $('#steps').innerHTML = lab.map((t, i) => `<div class="${i === cur ? 'on' : i < cur ? 'done' : ''}"${i === cur ? ' aria-current="step"' : ''}><i></i><span>${i + 1} · ${t}${i < cur ? ' ✓' : ''}</span></div>`).join('');
     const H = isAgency()
@@ -421,7 +422,6 @@
     function paint() {
       const CH = chapters(); st.ch = Math.min(st.ch, CH.length - 1);
       const c = CH[st.ch], last = st.ch === CH.length - 1, opt = c.need === 'רשות';
-      document.documentElement.style.setProperty('--bar', GRP.pro && !GRP.talent ? 'var(--teal)' : 'var(--gold)');
       $('#lead').textContent = `${CH.length} חלקים קצרים · בערך 3 דקות · הכול נשמר, אפשר להפסיק ולחזור`;
       let body = '';
       if (c.k === 'roles') {
