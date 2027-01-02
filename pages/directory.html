@@ -38,7 +38,7 @@
 </div></section>
 <script>
 {
-  let R, ALL = [], G = 'all';
+  let R, ALL = [], G = 'all', restoring = false;
   const FILTER_ATTRS = ['casting_gender', 'playing_age', 'height', 'shoe_size', 'eye_color', 'hair_color', 'hair_length', 'top_size', 'languages', 'experience', 'work_types'];
   const paintFilters = () => {
     const list = R.attrs.filter(d => FILTER_ATTRS.includes(d.id) && d.is_public && (G === 'all' || d.scope === 'shared' || d.scope === G));
@@ -78,11 +78,20 @@
   // cards below the search threshold appear only at the end of the directory, never in filtered results
   const filtering = () => !!($('#q-role').value || $('#q-reg').value || $('#q-today').checked ||
     $$('[data-f]').some(el => el.dataset.t === 'range' ? $$('input', el).some(i => i.value !== '') : $('select', el).value));
+  // the directory remembers filters and scroll position, so "back" from a card returns to the same place
+  const SKEY = 'sm_dir_state';
+  const saveState = () => {
+    const st = { G, role: $('#q-role').value, reg: $('#q-reg').value, today: $('#q-today').checked, y: scrollY, f: {} };
+    $$('[data-f]').forEach(el => { st.f[el.dataset.f] = el.dataset.t === 'range' ? $$('input', el).map(i => i.value) : $('select', el).value; });
+    try { sessionStorage.setItem(SKEY, JSON.stringify(st)); } catch (_) {}
+  };
+  const loadState = () => { try { return JSON.parse(sessionStorage.getItem(SKEY) || 'null'); } catch (_) { return null; } };
   const render = async () => {
     const min = (R.thr && R.thr.search) || 75, f = filtering();
     const full = ALL.filter(c => (c.completion || 0) >= min).sort((a, b) => (b.quality || 0) - (a.quality || 0)), part = ALL.filter(c => (c.completion || 0) < min).sort((a, b) => a.created_at.localeCompare(b.created_at));
     const list = f ? full.filter(match) : [...full.filter(match), ...part.filter(match)];
     $('#count').textContent = list.length ? `${list.length} כרטיסים` : '';
+    if (!restoring) saveState();
     $('#grid').innerHTML = list.length ? list.map(c => {
       const g = grpOf(c.roles, R), col = g === 'pro' ? 'var(--teal)' : g === 'both' ? 'var(--gold)' : 'var(--gold)';
       return `<a class="pcard" href="/card?id=${c.id}" style="--c:${col}"><div class="ph" data-av="${esc(c.avatar_path || '')}" aria-hidden="true">${esc((c.first_name || '?')[0])}</div>
@@ -101,12 +110,25 @@
     $('#q-reg').innerHTML += R.regions.map(r => `<option value="${r.id}">${esc(r.name_he)}</option>`).join('');
     const { data } = await sb.from('cards').select('id,first_name,roles,region,attrs,avatar_path,is_minor,age_band,available_today,completion,quality,created_at').eq('status', 'approved').order('approved_at', { ascending: false }).limit(1000);
     ALL = data || [];
-    paintFilters(); render();
+    const st = loadState();
+    if (st) {
+      restoring = true;
+      G = st.G || 'all'; $('.seg').dataset.g = G; $$('.seg button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.g === G)));
+      paintFilters();
+      $('#q-role').value = st.role || ''; $('#q-reg').value = st.reg || ''; $('#q-today').checked = !!st.today;
+      $$('[data-f]').forEach(el => { const v = st.f && st.f[el.dataset.f]; if (v == null) return; if (el.dataset.t === 'range') $$('input', el).forEach((i, n) => (i.value = v[n] || '')); else $('select', el).value = v; });
+      render();   // the grid is painted before its pictures load
+      restoring = false;
+      requestAnimationFrame(() => scrollTo({ top: st.y || 0, behavior: 'instant' }));
+    } else { paintFilters(); render(); }
+    let t; addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(saveState, 150); }, { passive: true });
+    $('#grid').addEventListener('click', e => { if (e.target.closest('a.pcard')) saveState(); });
+    addEventListener('pagehide', saveState);
     $$('.seg button').forEach(b => b.addEventListener('click', () => {
       G = b.dataset.g; $('.seg').dataset.g = G; $$('.seg button').forEach(x => x.setAttribute('aria-pressed', x === b)); paintFilters(); render();
     }));
     ['#q-role', '#q-reg', '#q-today'].forEach(s => $(s).addEventListener('input', render));
-    $('#clear').onclick = () => { $$('.filters select').forEach(s => (s.value = '')); $$('.filters input').forEach(i => (i.type === 'checkbox' ? (i.checked = false) : (i.value = ''))); render(); };
+    $('#clear').onclick = () => { $$('.filters select').forEach(s => (s.value = '')); $$('.filters input').forEach(i => (i.type === 'checkbox' ? (i.checked = false) : (i.value = ''))); scrollTo({ top: 0 }); render(); };
   })().catch(() => {});
 }
 </script>
