@@ -167,16 +167,30 @@ async function pushState() {
   if (Notification.permission === 'denied') return 'denied';
   try { const reg = await navigator.serviceWorker.ready; const sub = await reg.pushManager.getSubscription(); return sub && Notification.permission === 'granted' ? 'on' : 'off'; } catch (_) { return 'off'; }
 }
+// returns 'on', or a reason: 'denied' | 'dismissed' | 'no' | 'sub:<error>' | 'save:<error>'
 async function enablePush() {
   if (!pushAvailable()) return 'no';
-  const perm = await Notification.requestPermission();
-  if (perm !== 'granted') return perm === 'denied' ? 'denied' : 'off';
-  const reg = await navigator.serviceWorker.ready;
-  const key = Uint8Array.from(atob(VAPID_PUBLIC.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - VAPID_PUBLIC.length % 4) % 4)), c => c.charCodeAt(0));
-  const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+  let perm;
+  try { perm = await Notification.requestPermission(); } catch (e) { return 'sub:' + (e.name || e.message); }
+  if (perm === 'denied') return 'denied';
+  if (perm !== 'granted') return 'dismissed';
+  let sub;
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const key = Uint8Array.from(atob(VAPID_PUBLIC.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - VAPID_PUBLIC.length % 4) % 4)), c => c.charCodeAt(0));
+    sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+  } catch (e) { console.warn('push subscribe', e); return 'sub:' + (e.name || e.message); }
   const j = sub.toJSON();
   const { error } = await sb.rpc('push_subscribe', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_ua: navigator.userAgent });
-  return error ? 'off' : 'on';
+  if (error) { console.warn('push save', error); return 'save:' + (error.message || ''); }
+  return 'on';
+}
+function pushWhy(r) {
+  if (r === 'denied') return 'ההתראות חסומות לאתר הזה. לוחצים על סמל המנעול ליד הכתובת בדפדפן, מאפשרים "התראות", ומנסים שוב.';
+  if (r === 'dismissed') return 'הדפדפן לא אישר את ההתראות. אם לא הופיעה שאלה, ייתכן שזה דפדפן שלא תומך בהן (למשל דפדפן מובנה בתוך אפליקציה). אפשר לפתוח את האתר ב-Chrome ולנסות שוב.';
+  if (r === 'no') return 'הדפדפן הזה לא תומך בהתראות. אפשר לנסות ב-Chrome.';
+  if (String(r).startsWith('sub:')) return 'הדפדפן לא הצליח להירשם לשירות ההתראות (' + String(r).slice(4) + '). אפשר לנסות ב-Chrome.';
+  return 'ההרשמה להתראות לא נשמרה. נסו שוב בעוד רגע.';
 }
 async function disablePush() {
   try { const reg = await navigator.serviceWorker.ready; const sub = await reg.pushManager.getSubscription();
@@ -199,7 +213,7 @@ async function offerPush(then) {
   d.querySelector('#po-y')?.addEventListener('click', async () => {
     const r = await enablePush();
     if (r === 'on') { d.close(); toast('מעולה! נעדכן אותך בטלפון.'); }
-    else d.querySelector('#po-e').textContent = r === 'denied' ? 'ההתראות חסומות בהגדרות הדפדפן. אפשר לאפשר אותן שם ולנסות שוב.' : 'לא הצלחנו להפעיל התראות במכשיר הזה.';
+    else d.querySelector('#po-e').textContent = pushWhy(r);
   });
   d.showModal();
 }

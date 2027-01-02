@@ -13,9 +13,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/site.css?v=cea53631">
+<link rel="stylesheet" href="/assets/site.css?v=256514f1">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.47.10/dist/umd/supabase.min.js"></script>
-<script src="/assets/app.js?v=cea53631"></script>
+<script src="/assets/app.js?v=256514f1"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -313,7 +313,7 @@
       B.innerHTML = `<p class="sub" style="margin:0">${line}</p>
         <div class="row">${st === 'on' ? '<button class="btn btn-line btn-sm" type="button" id="pushoff">כיבוי במכשיר הזה</button>' : st === 'off' ? '<button class="btn btn-gold btn-sm" type="button" id="pushon">הפעלת התראות</button>' : st === 'ios-install' ? '<button class="btn btn-gold btn-sm" type="button" id="pushinst">איך מתקינים</button>' : ''}</div>
         <fieldset class="fld" style="margin:0"><legend>על מה לקבל התראות</legend><div class="chips">${PUSH_TOPICS.map(([k, l]) => `<label class="chip"><input type="checkbox" data-pt="${k}"${off.has(k) ? '' : ' checked'}><span>${l}</span></label>`).join('')}</div></fieldset>`;
-      $('#pushon')?.addEventListener('click', async () => { const r = await enablePush(); toast(r === 'on' ? 'ההתראות הופעלו.' : r === 'denied' ? 'ההתראות חסומות בהגדרות הדפדפן.' : 'לא הצלחנו להפעיל התראות.', r === 'on' ? 'ok' : 'err'); paintPush(); });
+      $('#pushon')?.addEventListener('click', async () => { const r = await enablePush(); toast(r === 'on' ? 'ההתראות הופעלו.' : pushWhy(r), r === 'on' ? 'ok' : 'err'); paintPush(); });
       $('#pushoff')?.addEventListener('click', async () => { await disablePush(); toast('ההתראות כובו במכשיר הזה.'); paintPush(); });
       $('#pushinst')?.addEventListener('click', () => openInstall());
       $$('[data-pt]').forEach(c => c.onchange = async () => {
@@ -366,6 +366,6 @@
     </nav>
   </div>
 </footer>
-<script src="/assets/site.js?v=cea53631"></script>
+<script src="/assets/site.js?v=256514f1"></script>
 </body>
 </html>

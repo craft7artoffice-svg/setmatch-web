@@ -275,7 +275,7 @@
       B.innerHTML = `<p class="sub" style="margin:0">${line}</p>
         <div class="row">${st === 'on' ? '<button class="btn btn-line btn-sm" type="button" id="pushoff">כיבוי במכשיר הזה</button>' : st === 'off' ? '<button class="btn btn-gold btn-sm" type="button" id="pushon">הפעלת התראות</button>' : st === 'ios-install' ? '<button class="btn btn-gold btn-sm" type="button" id="pushinst">איך מתקינים</button>' : ''}</div>
         <fieldset class="fld" style="margin:0"><legend>על מה לקבל התראות</legend><div class="chips">${PUSH_TOPICS.map(([k, l]) => `<label class="chip"><input type="checkbox" data-pt="${k}"${off.has(k) ? '' : ' checked'}><span>${l}</span></label>`).join('')}</div></fieldset>`;
-      $('#pushon')?.addEventListener('click', async () => { const r = await enablePush(); toast(r === 'on' ? 'ההתראות הופעלו.' : r === 'denied' ? 'ההתראות חסומות בהגדרות הדפדפן.' : 'לא הצלחנו להפעיל התראות.', r === 'on' ? 'ok' : 'err'); paintPush(); });
+      $('#pushon')?.addEventListener('click', async () => { const r = await enablePush(); toast(r === 'on' ? 'ההתראות הופעלו.' : pushWhy(r), r === 'on' ? 'ok' : 'err'); paintPush(); });
       $('#pushoff')?.addEventListener('click', async () => { await disablePush(); toast('ההתראות כובו במכשיר הזה.'); paintPush(); });
       $('#pushinst')?.addEventListener('click', () => openInstall());
       $$('[data-pt]').forEach(c => c.onchange = async () => {
