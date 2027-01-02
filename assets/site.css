@@ -654,3 +654,17 @@ mark.sus{background:rgba(218,165,32,.35);color:inherit;border-radius:3px;padding
 @media (prefers-reduced-motion:no-preference){.bell.ring svg{animation:sm-ring .7s ease;transform-origin:50% 10%}}
 @keyframes sm-ring{0%,100%{transform:none}20%{transform:rotate(14deg)}40%{transform:rotate(-12deg)}60%{transform:rotate(8deg)}80%{transform:rotate(-4deg)}}
 @media(max-width:820px){.bellp{position:fixed;top:calc(var(--hdr,64px) + 4px);inset-inline:12px;width:auto}}
+
+/* welcome screen on first open from the home screen */
+html.pw-open{overflow:hidden}
+.pw{position:fixed;inset:0;z-index:90;background:var(--dark);color:var(--white);display:grid;place-items:center;padding:24px;overflow:auto;border-top:8px solid var(--gold)}
+.pw-in{max-width:420px;width:100%;display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px}
+.pw-logo svg{width:64px;height:64px}
+.pw h1{margin:0;font-size:28px;font-weight:800;line-height:1.2}
+.pw p{margin:0;font-size:17px;line-height:1.45;color:#e8e8e8}
+.pw ul{list-style:none;margin:0;padding:12px 16px;display:grid;gap:6px;text-align:start;background:rgb(255 255 255/.06);border-radius:16px;width:100%;box-sizing:border-box;font-size:16px}
+.pw-go{width:100%;min-height:56px;font-size:19px;font-weight:800;margin-top:6px}
+.pw-later{border:0;background:none;color:#e8e8e8;font:inherit;font-size:16px;text-decoration:underline;min-height:44px;cursor:pointer}
+.pw small{color:var(--gray);font-size:13px}
+.pw .err{color:#ffb4ab}
+@media (prefers-reduced-motion:no-preference){.pw-in{animation:sm-rise .4s ease}}

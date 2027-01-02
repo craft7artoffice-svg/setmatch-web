@@ -242,6 +242,32 @@ async function paintBell() {
     ? list.map(x => `<a href="${x.u}"><b>${x.n}</b><span>${esc(x.t)}</span></a>`).join('')
     : '<p>אין עדכונים חדשים. נעדכן כאן כשמשהו יחכה לך.</p>';
 }
+// first open from the home-screen icon: a full welcome screen with one button
+async function welcomePush() {
+  const st = await pushState();
+  if (st !== 'off') return;
+  let seen = null; try { seen = localStorage.getItem('sm_push_welcome'); } catch (_) {}
+  if (seen && Date.now() - +seen < 14 * 864e5) return;
+  const d = document.createElement('div'); d.className = 'pw'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'pw-t');
+  d.innerHTML = `<div class="pw-in"><span class="pw-logo" aria-hidden="true"><svg><use href="#mark"/></svg></span>
+    <h1 id="pw-t">ברוכים הבאים!</h1>
+    <p>כדי שלא תפספס/י אף הזדמנות, נעדכן אותך ישר לטלפון:</p>
+    <ul><li>✓ כשהחשבון והכרטיס מאושרים</li><li>✓ כשמגיעה פנייה או שהצד השני מעוניין</li><li>✓ לחיצות יד ותזכורת לפני יום העבודה</li></ul>
+    <button type="button" class="btn btn-gold pw-go">🔔 הפעלת התראות</button>
+    <p class="err pw-e" role="alert"></p>
+    <button type="button" class="pw-later">לא עכשיו</button>
+    <small>אפשר לשנות או לכבות בכל רגע, באזור האישי.</small></div>`;
+  document.body.append(d); document.documentElement.classList.add('pw-open');
+  const close = () => { try { localStorage.setItem('sm_push_welcome', String(Date.now())); } catch (_) {} d.remove(); document.documentElement.classList.remove('pw-open'); };
+  d.querySelector('.pw-later').onclick = close;
+  d.querySelector('.pw-go').onclick = async () => {
+    const b = d.querySelector('.pw-go'); b.disabled = true;
+    const r = await enablePush();
+    if (r === 'on') { close(); celebrate('check', 'ההתראות הופעלו', 'נעדכן אותך ברגע שיש משהו חדש.'); }
+    else { b.disabled = false; d.querySelector('.pw-e').textContent = pushWhy(r); }
+  };
+  d.querySelector('.pw-go').focus();
+}
 // skeleton instead of "טוען..."
 const SKEL = '<div class="skel" role="status" aria-label="טוען"><i></i><i></i><i></i></div>';
 
@@ -280,7 +306,7 @@ async function paintHeader() {
   // always-available install entry in the menu (needed for push on iPhone)
   if (!isStandalone()) $$('#nav').forEach(n => { if (!n.querySelector('.nav-inst')) { n.insertAdjacentHTML('beforeend', '<button type="button" class="nav-inst">📲 התקנת האפליקציה</button>'); n.querySelector('.nav-inst').onclick = () => openInstall(); } });
   const m = await me();
-  if (m && isStandalone()) setTimeout(() => offerPush(null, 'sm_push_offer_sa'), 1500);
+  if (m && isStandalone()) setTimeout(() => welcomePush(), 600);
   const acts = $$('.hdr .acts');
   if (!m) return;
   acts.forEach(a => {
