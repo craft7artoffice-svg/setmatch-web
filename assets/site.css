@@ -517,3 +517,7 @@ dialog.rpt form{gap:10px}
 /* roles when both groups are chosen: gold frame for talent, teal for pro */
 .jn-chbody .jn-both .chip[data-g=talent] span{border-color:var(--gold)}
 .jn-chbody .jn-both .chip[data-g=pro] span{border-color:var(--teal)}
+
+/* admin: suspicious words */
+mark.sus{background:rgba(218,165,32,.35);color:inherit;border-radius:3px;padding:0 2px}
+.sus-note{margin:4px 0 0;padding:4px 8px;border-radius:6px;background:rgba(218,165,32,.15);font-size:14px;line-height:1.45}

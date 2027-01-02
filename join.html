@@ -435,7 +435,7 @@
       } else if (c.k === 'bio') {
         const l = later();
         body = `<div class="fld"><label for="bio">קצת עליי <small>(רשות)</small></label><textarea id="bio" rows="5" maxlength="800" placeholder="2–3 משפטים: מה את/ה אוהב/ת לעשות, ניסיון בולט, מה מייחד אותך">${esc(st.bio)}</textarea></div>
-          <p class="jn-tip">טלפון, מייל, קישורים ושמות משתמש (@) לא נשמרים. כל הפניות עוברות דרך האתר.</p>
+          <p class="jn-tip">אי אפשר לשתף פרטי קשר: טלפון, מייל, קישורים, שמות משתמש ורשתות חברתיות. כל הפניות עוברות דרך האתר.</p>
           ${l.length ? `<div class="jn-later"><strong>אפשר להשלים אחר כך, מהאזור האישי:</strong><div>${l.slice(0, 12).map(x => `<span>${esc(x)}</span>`).join('')}${l.length > 12 ? `<span>ועוד ${l.length - 12}</span>` : ''}</div></div>` : ''}`;
       } else {
         const g = grp() === 'pro' ? 'pro' : 'talent';

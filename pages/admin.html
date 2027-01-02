@@ -120,12 +120,13 @@ dl.kv dt{color:#5e5d5d}dl.kv dd{margin:0;font-weight:500}
     const defs = Object.fromEntries(R.attrs.map(d => [d.id, d]));
     V.innerHTML = '<div class="list">' + (rows.map(c => `<div class="panel"><h2>${esc(c.first_name)} <span class="tag">${c.status === 'pending' ? 'ממתין' : 'מפורסם'}</span> ${c.is_minor ? '<span class="tag badge-minor">קטינ/ה</span>' : ''}</h2>
       <p>${c.roles.map(r => esc(R.roleName[r])).join(' · ')} · ${esc(R.regionName[c.region] || '')}</p>
-      ${c.bio ? `<p class="muted" style="white-space:pre-line">${esc(c.bio)}</p>` : ''}
+      ${c.bio ? `<p class="muted" style="white-space:pre-line" data-flagtxt>${esc(c.bio)}</p>` : ''}
       <p class="hint">${Object.entries(c.attrs || {}).map(([k, v]) => `${esc(defs[k]?.name_he || k)}: ${esc(defs[k] ? fmtAttr(defs[k], v) : v)}`).join(' · ')}</p>
       <p style="margin-top:10px"><b>תמונות:</b> סמנו מה מאושר להצגה.${c.is_minor ? ' <span class="flag">קטינ/ה: בלי בגדי ים ובלי הלבשה תחתונה.</span>' : ''}</p>
       <div class="media" data-media="${c.owner}" data-card="${c.id}" data-avatar="${esc(c.avatar_path || '')}" data-approved='${esc(JSON.stringify(c.media || []))}'></div>
       <div class="row"><button class="btn btn-line btn-sm" data-savemedia="${c.id}">שמירת תמונות מאושרות</button>
       ${c.status === 'pending' ? `<button class="btn btn-gold btn-sm" data-cok="${c.id}">אישור הכרטיס</button><button class="btn btn-danger btn-sm" data-cno="${c.id}">דחייה</button>` : `<button class="btn btn-danger btn-sm" data-chide="${c.id}">הסתרה</button>`}</div></div>`).join('') || '<p class="empty">אין כרטיסים.</p>') + '</div>';
+    markFlags();
     for (const el of $$('[data-media]')) {
       const { data: files } = await sb.storage.from('media').list(el.dataset.media, { limit: 50 });
       const ok = JSON.parse(el.dataset.approved || '[]');
@@ -155,6 +156,21 @@ dl.kv dt{color:#5e5d5d}dl.kv dd{margin:0;font-weight:500}
   const REASONS = ['הפרה של כללי הבטיחות', 'ניסיון להעביר פרטי קשר מחוץ לאתר', 'פרטים או מסמכים לא נכונים', 'תוכן לא הולם בכרטיס', 'התנהגות פוגענית כלפי משתמש/ת אחר/ת'];
   const FILTERS = [['active', 'פעילים'], ['pending', 'ממתינים'], ['rejected', 'נדחו'], ['hidden', 'מוסתרים'], ['restricted', 'עם הגבלות'], ['removed', 'הוסרו'], ['appeal', 'בקשות חזרה'], ['held', 'מועמדויות בבדיקה']];
   const one = x => Array.isArray(x) ? x[0] : x;
+  // yellow marks on words that may be contact details (the server decides what is suspicious)
+  async function markFlags() {
+    for (const el of $$('[data-flagtxt]')) {
+      if (el.dataset.flagged) continue; el.dataset.flagged = '1';
+      const txt = el.textContent;
+      const { data } = await sb.rpc('admin_text_flags', { p: txt });
+      if (!data) continue;
+      if (data.block) { el.insertAdjacentHTML('afterend', '<p class="sus-note">חשוד מאוד: הטקסט נראה כמו פרטי קשר או רשת חברתית.</p>'); continue; }
+      const fl = (data.flags || []).filter(Boolean);
+      if (!fl.length) continue;
+      const rx = new RegExp('(' + fl.map(f => f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '[\\s.\\-_]*')).join('|') + ')', 'gi');
+      el.innerHTML = txt.split(rx).map((part, i) => i % 2 ? `<mark class="sus">${esc(part)}</mark>` : esc(part)).join('');
+      el.insertAdjacentHTML('afterend', `<p class="sus-note">לבדיקה: ${fl.map(esc).join(' · ')}</p>`);
+    }
+  }
   const restrictedNow = e => e && e.level === 'ok' && (e.no_contact || e.probation) && (!e.restrict_until || new Date(e.restrict_until) > new Date());
   function uState(a) {
     const e = one(a.account_enforcement), c = one(a.cards);
@@ -213,6 +229,11 @@ dl.kv dt{color:#5e5d5d}dl.kv dd{margin:0;font-weight:500}
         <span class="hint">הסתרה זמנית של כרטיס נשארת בלשונית "כרטיסים"</span></div>
       <div id="upan"></div>`;
     $$('[data-um]').forEach(b => b.onclick = () => uDetail(a, b.dataset.um));
+    sb.from('text_block_log').select('excerpt,created_at').eq('account', a.id).order('created_at', { ascending: false }).limit(20).then(({ data }) => {
+      if (!data?.length) return;
+      const n30 = data.filter(x => Date.now() - new Date(x.created_at) < 30 * 864e5).length;
+      D.querySelector('.panel').insertAdjacentHTML('beforeend', `<details class="blk" style="margin-top:8px"><summary><b>ניסיונות לשתף פרטי קשר:</b> ${n30} ב-30 הימים האחרונים${data.length > n30 ? ` · ${data.length} בסך הכול` : ''}</summary><ul style="margin:6px 0 0;padding-inline-start:18px">${data.map(x => `<li><small class="hint">${fmt(x.created_at)}</small> ${esc(x.excerpt)}</li>`).join('')}</ul><small class="hint">כל 3 ניסיונות בתוך 30 יום שולחים אזהרה אוטומטית.</small></details>`);
+    });
     const P = $('#upan');
     if (mode === 'remove') {
       P.innerHTML = `<form class="upanel" id="uf" novalidate><div><h3 style="font-size:22px">הסרה מהאתר</h3>
@@ -350,9 +371,10 @@ dl.kv dt{color:#5e5d5d}dl.kv dd{margin:0;font-weight:500}
     const { data } = await sb.from('card_revisions').select('*').eq('status', 'pending').order('created_at');
     const defs = Object.fromEntries(R.attrs.map(d => [d.id, d]));
     V.innerHTML = '<div class="list">' + ((data || []).map(r => `<div class="panel"><h2>בקשת עדכון · ${fmt(r.created_at)}</h2>
-      ${r.payload.bio ? `<p style="white-space:pre-line">${esc(r.payload.bio)}</p>` : ''}
+      ${r.payload.bio ? `<p style="white-space:pre-line" data-flagtxt>${esc(r.payload.bio)}</p>` : ''}
       <p class="hint">${Object.entries(r.payload.attrs || {}).map(([k, v]) => `${esc(defs[k]?.name_he || k)}: ${esc(defs[k] ? fmtAttr(defs[k], v) : v)}`).join(' · ')}</p>
       <div class="row"><button class="btn btn-gold btn-sm" data-rok="${r.id}">אישור</button><button class="btn btn-danger btn-sm" data-rno="${r.id}">דחייה</button></div></div>`).join('') || '<p class="empty">אין בקשות עדכון.</p>') + '</div>';
+    markFlags();
     $$('[data-rok]').forEach(b => b.onclick = async () => { if (await act(sb.rpc('admin_apply_revision', { p_rev: b.dataset.rok, p_approve: true }), 'העדכון אושר')) refresh('rev'); });
     $$('[data-rno]').forEach(b => b.onclick = async () => { const n = prompt2(b); if (n === null) return; if (await act(sb.rpc('admin_apply_revision', { p_rev: b.dataset.rno, p_approve: false, p_note: n }), 'נדחה')) refresh('rev'); });
   }

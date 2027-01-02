@@ -10,7 +10,7 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 
 // Hebrew messages for database errors (the database never reveals which word triggered a block)
 const ERR = {
-  TEXT_HAS_CONTACT_DETAILS: 'אי אפשר לשתף פרטי קשר (טלפון, מייל, קישור או שם משתמש). כל הקשר עובר דרך SetMatch.',
+  TEXT_HAS_CONTACT_DETAILS: 'אי אפשר לשתף פרטי קשר או רשתות חברתיות (טלפון, מייל, קישור, שם משתמש או שם של רשת). כל הפניות עוברות דרך SetMatch.',
   TEXT_BLOCKED: 'הטקסט לא נשמר כי הוא לא עומד בכללי האתר.',
   INVALID_ID_NUMBER: 'מספר תעודת הזהות לא תקין. כדאי לבדוק שוב את הספרות.',
   INVALID_GUARDIAN_ID: 'מספר תעודת הזהות של ההורה לא תקין.',
@@ -68,8 +68,17 @@ const ERR = {
   NOT_ALLOWED: 'הפעולה לא מותרת.',
   'duplicate key value violates unique constraint "accounts_private_id_number_key"': 'מספר תעודת הזהות כבר רשום באתר.',
 };
+// a blocked text is rolled back on the server, so the page reports the attempt right after (the server re-checks it)
+let _blkAt = 0;
+function reportBlockedText() {
+  if (Date.now() - _blkAt < 3000) return; _blkAt = Date.now();
+  const vals = [...new Set([...document.querySelectorAll('textarea, input[type=text], input:not([type])')]
+    .filter(el => !el.readOnly && !el.disabled && el.value && el.value.trim().length > 1).map(el => el.value.slice(0, 2000)))].slice(0, 10);
+  if (vals.length) sb.rpc('log_text_block', { p_texts: vals }).then(() => {}, () => {});
+}
 function errText(e) {
   const m = (e && (e.message || e.error_description || e)) + '';
+  if (m.includes('TEXT_HAS_CONTACT_DETAILS')) { try { reportBlockedText(); } catch (_) {} }
   for (const k of Object.keys(ERR)) if (m.includes(k)) return ERR[k];
   if (m.includes('Invalid login credentials')) return 'המייל או הסיסמה לא נכונים.';
   if (m.includes('Email not confirmed')) return 'צריך לאשר את המייל קודם. חפשו אצלכם מייל מ-SetMatch.';
