@@ -1,0 +1,196 @@
+<title>לחיצת יד · SetMatch</title>
+<!-- noindex -->
+<section class="page-hero"><div class="wrap" style="max-width:1120px"><span class="hs-kick" id="kick"></span><h1 id="ttl">לחיצת יד</h1><p id="lead" style="max-width:780px"></p></div></section>
+<section class="section"><div class="wrap" style="max-width:1120px" id="view"><p class="muted">טוען...</p></div></section>
+<script>
+{
+  const Q = new URLSearchParams(location.search);
+  const LBL = [['role', 'תפקיד ועבודה'], ['when', 'מועד'], ['city', 'עיר'], ['duration', 'משך'], ['overtime', 'שעות נוספות'], ['wardrobe', 'לבוש'], ['pay', 'תשלום'], ['pay_terms', 'אופן ומועד תשלום'], ['rights', 'זכויות שימוש'], ['policy', 'ביטול'], ['food', 'אוכל ונסיעות'], ['companion', 'מלווה'], ['contact', 'איש קשר ביום הצילום']];
+  const POL = { std: 'עד 72 שעות לפני: בלי פיצוי. פחות מ-72 שעות: 25%. פחות מ-24 שעות: 50%. מחלה, אבל, חירום משפחתי, הנחיות פיקוד העורף ומילואים: בלי פיצוי.', easy: 'עד 24 שעות לפני: בלי פיצוי. פחות מ-24 שעות: 25%. מחלה, אבל, חירום משפחתי, הנחיות פיקוד העורף ומילואים: בלי פיצוי.' };
+  const WEAR = { regular: 'לבוש רגיל', swimwear: 'בגדי ים', lingerie: 'הלבשה תחתונה' };
+  const REASONS = ['אישי', 'בריאות', 'משפחה', 'מצב ביטחוני', 'שינוי בהפקה', 'אחר', 'מעדיפ/ה לא לפרט'];
+  const dd = d => d ? new Date(d + (String(d).length === 10 ? 'T12:00' : '')).toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'numeric', year: 'numeric' }) : '';
+  const tm = d => new Date(d).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const val = (k, t) => k === 'policy' ? POL[t.policy] || POL.std : t[k];
+  const hero = (kick, ttl, lead) => { $('#kick').textContent = kick; $('#ttl').textContent = ttl; $('#lead').textContent = lead; };
+  const PROMISE = `<section class="hs-dark"><h2>מה מבטיחה לחיצת היד</h2><ul><li>מה שלא כתוב כאן, לא חייבים לעשות</li><li>כל שינוי דורש אישור מחדש של שני הצדדים</li><li>הגרסאות הקודמות נשמרות, ואפשר לחזור אליהן במחלוקת</li><li>אחרי יום העבודה כל צד מסמן אם הסיכום קוים, ונפתחת ביקורת</li></ul></section>`;
+
+  (async () => {
+    const M = await requireLogin(), V = $('#view');
+    if (Q.get('app') || Q.get('req') || Q.get('edit')) return build(M, V);
+    return show(M, V);
+  })().catch(e => { $('#view').innerHTML = `<div class="panel"><h2>לא הצלחנו לטעון</h2><p class="sub">${esc(errText(e))}</p></div>`; });
+
+  // ---------- S38: build or edit the terms ----------
+  async function build(M, V) {
+    let job = null, other = '', minor = false, t = {}, wd = '', hsId = Q.get('id'), version = 0, appId = Q.get('app'), reqId = Q.get('req');
+    if (hsId) {
+      const { data: h, error } = await sb.rpc('hs_get', { p_id: hsId });
+      if (error || h.me !== 'a' || h.status !== 'draft') { V.innerHTML = '<div class="panel"><h2>אי אפשר לערוך</h2><p class="sub">רק מי שיצר/ה את לחיצת היד יכול/ה לערוך אותה, ורק לפני ששני הצדדים אישרו.</p></div>'; return; }
+      t = h.terms || {}; wd = h.work_date; other = h.names.b; minor = h.b_minor; version = h.version;
+      if (h.job_id) ({ data: job } = await sb.from('jobs').select('*').eq('id', h.job_id).maybeSingle());
+    } else if (appId) {
+      const { data: ap } = await sb.from('applications').select('id,status,applicant,job_id').eq('id', appId).maybeSingle();
+      if (!ap) { V.innerHTML = '<div class="panel"><h2>המועמדות לא נמצאה</h2></div>'; return; }
+      ({ data: job } = await sb.from('jobs').select('*').eq('id', ap.job_id).maybeSingle());
+      const { data: ex } = await sb.from('handshakes').select('id').eq('job_id', ap.job_id).eq('party_b', ap.applicant).neq('status', 'cancelled').maybeSingle();
+      if (ex) { location.replace('/handshake?id=' + ex.id); return; }
+      const { data: c } = await sb.from('cards').select('first_name,is_minor').eq('owner', ap.applicant).maybeSingle();
+      other = c?.first_name || 'המועמד/ת'; minor = !!c?.is_minor;
+      if (!['shortlisted', 'hired'].includes(ap.status)) { V.innerHTML = '<div class="panel"><h2>עוד לא</h2><p class="sub">לחיצת יד נפתחת אחרי שהמועמד/ת עבר/ה לרשימה הקצרה.</p></div>'; return; }
+      t = { role: job.title, city: job.shoot_city || '', pay: job.budget || '' }; wd = job.shoot_date || '';
+    } else if (reqId) {
+      const { data: rq } = await sb.from('contact_requests').select('id,status,card_id').eq('id', reqId).eq('sender', M.uid).maybeSingle();
+      if (!rq || rq.status !== 'accepted') { V.innerHTML = '<div class="panel"><h2>עוד לא</h2><p class="sub">לחיצת יד נפתחת אחרי שהצד השני השיב "מעוניינ/ת" לפנייה.</p></div>'; return; }
+      const { data: ex } = await sb.from('handshakes').select('id').eq('request_id', reqId).neq('status', 'cancelled').maybeSingle();
+      if (ex) { location.replace('/handshake?id=' + ex.id); return; }
+      const { data: c } = await sb.from('cards').select('first_name,is_minor').eq('id', rq.card_id).maybeSingle();
+      other = c?.first_name || 'הצד השני'; minor = !!c?.is_minor;
+    }
+    const toName = minor ? `ההורה של ${other}` : other;
+    hero(job ? `${hsId ? 'עריכה' : 'מתוך מועמדות'} · ${job.title} · ${other}` : `${hsId ? 'עריכה' : 'מתוך פנייה שהתקבלה'} · ${other}`, hsId ? `עריכת לחיצת היד · גרסה ${version + 1}` : 'יצירת לחיצת יד',
+      'זה הסיכום שקובע מה סוכם. מה שכבר כתוב במודעה מולא מראש. הצד השני יקבל אותו לאישור, ואפשר לבקש תיקון. אחרי ששניכם מאשרים, הוא ננעל.');
+    const wear = job ? WEAR[job.wardrobe] : '';
+    const when = (t.when || '').split(' · ').pop();
+    const F = (k, l, o = {}) => `<div class="fld"${o.wide ? ' style="grid-column:1/-1"' : ''}><label for="f-${k}">${l}${o.req ? ' <small>חובה</small>' : ''}${o.note ? ` <small>${o.note}</small>` : ''}</label><input type="text" id="f-${k}" data-k="${k}" maxlength="300" value="${esc(o.v ?? t[k] ?? '')}" placeholder="${esc(o.ph || '')}"></div>`;
+    const LOCK = (l, v, note) => `<div class="fld" style="grid-column:1/-1"><label>${l} <small>${note}</small></label><div class="hs-lock">🔒 ${esc(v)}</div></div>`;
+    V.innerHTML = `<div class="hs-grid"><div class="hs-col">
+      <section class="panel"><h2>העבודה</h2><p class="sub">${job ? 'מולא מהמודעה. הלבוש נעול כי הוא חלק ממה שנבדק ואושר.' : 'מה בדיוק העבודה.'}</p><div class="hs-f">
+        ${F('role', 'תפקיד ועבודה', { wide: true, req: true, ph: 'למשל: דוגמנית ראשית לצילומי סטילס, 3 לוקים' })}
+        ${job ? LOCK('לבוש בצילום', wear, 'מהמודעה') : F('wardrobe', 'לבוש בצילום', { wide: true, ph: 'למשל: לבוש רגיל, מסופק על ידי ההפקה' })}</div></section>
+      <section class="panel"><h2>מתי ואיפה</h2><p class="sub">עיר בלבד. הכתובת המלאה נשלחת דרך האתר 48 שעות לפני.</p><div class="hs-f">
+        <div class="fld"><label for="f-date">תאריך <small>חובה</small></label><input id="f-date" type="date" min="${new Date().toLocaleDateString('en-CA')}" value="${esc(wd || '')}"></div>
+        ${F('time', 'שעת התחלה', { v: when, ph: '08:00', req: true })}${F('city', 'עיר', { req: true, ph: 'תל אביב' })}${F('duration', 'משך', { ph: '8 שעות כולל הפסקות' })}
+        ${F('overtime', 'שעות נוספות', { wide: true, ph: '150 ₪ לשעה, מעוגל לחצי שעה' })}</div></section>
+      <section class="panel"><h2>תשלום וזכויות</h2><p class="sub">סכום מדויק ומתי משולם. בלי "נדבר על זה".</p><div class="hs-f">
+        ${F('pay', 'סכום', { req: true, ph: '1,800 ₪ + מע"מ' })}${F('pay_terms', 'אופן ומועד', { ph: 'העברה בנקאית, עד 30 יום מול חשבונית' })}
+        ${F('rights', 'זכויות שימוש', { wide: true, ph: 'רשתות חברתיות ודיגיטל בישראל, 12 חודשים' })}</div></section>
+      <section class="panel"><h2>ביום עצמו</h2><p class="sub">איש הקשר בשם ובתפקיד בלבד. ההודעות עוברות דרך האתר.</p><div class="hs-f">
+        ${F('food', 'אוכל ונסיעות', { wide: true, ph: 'ארוחת צהריים על ההפקה. נסיעות על חשבון המצולמ/ת.' })}
+        ${minor ? LOCK('מלווה', 'מלווה מבוגר/ת חובה בכל יום העבודה', 'קטינ/ה') : F('companion', 'מלווה', { ph: 'מותר להגיע עם מלווה' })}
+        ${F('contact', 'איש קשר ביום הצילום', { ph: 'דנה, מלהקת ראשית' })}</div></section>
+      <section class="panel"><h2>ביטול</h2><p class="sub">מדיניות הביטול של SetMatch היא ברירת המחדל. אפשר להקל עליה, אי אפשר להחמיר.</p>
+        <div class="hs-pol" role="radiogroup" aria-label="מדיניות ביטול">
+          <label><input type="radio" name="pol" value="std"${t.policy !== 'easy' ? ' checked' : ''}><span><b>מדיניות SetMatch (מומלץ)</b><small>${POL.std}</small></span></label>
+          <label><input type="radio" name="pol" value="easy"${t.policy === 'easy' ? ' checked' : ''}><span><b>גמישה יותר</b><small>${POL.easy}</small></span></label></div></section>
+      <section class="hs-teal"><b>מה אי אפשר לכתוב כאן</b><ul><li>טלפון, מייל, קישורים או שם משתמש ברשתות. הכתובת המלאה נשלחת דרך האתר 48 שעות לפני.</li><li>לבוש שונה ממה שפורסם במודעה. שינוי בלבוש דורש מודעה חדשה ובדיקה של הצוות.</li><li>תשלום מהמצולמ/ת, בשום צורה.</li></ul></section>
+    </div><div class="hs-col hs-side">
+      <section class="hs-prev"><div class="hs-prev-h"><b>כך זה ייראה ל${esc(toName)}</b><span>גרסה ${version + 1}</span></div><dl id="prev"></dl>
+        <div style="padding:16px 20px">
+          ${minor ? '<p class="hs-minor"><b>קטינ/ה:</b> הסיכום נשלח להורה בלבד, וההורה הוא שמאשר. מלווה מבוגר/ת חובה בכל יום העבודה.</p>' : ''}
+          <label class="check"><input type="checkbox" id="ok"> בדקתי את כל הסעיפים, והם משקפים בדיוק את מה שמוצע. אני מתחייב/ת לעמוד בהם.</label>
+          <p class="err" id="e" role="alert"></p>
+          <button class="btn btn-gold hs-big" type="button" id="send">לחיצת יד: אישור ושליחה</button>
+          <p class="hint" style="text-align:center;margin-top:8px">השליחה היא גם האישור שלך. הצד השני מאשר או מבקש תיקון.</p></div></section>
+      <section class="panel"><h2 style="font-size:18px">מה קורה אחר כך</h2><ol class="hs-ol"><li>${esc(toName)} רואה את הסיכום באזור האישי</li><li>אישור, או בקשת תיקון עם הסבר קצר</li><li>כל שינוי יוצר גרסה חדשה, ושני הצדדים מאשרים שוב</li><li>אחרי יום העבודה: כל צד מסמן אם הסיכום קוים, ונפתחת ביקורת</li></ol></section>
+    </div></div>`;
+    const read = () => {
+      const o = {}; $$('[data-k]').forEach(i => o[i.dataset.k] = i.value.trim());
+      const d = $('#f-date').value;
+      o.when = [d ? dd(d) : '', o.time].filter(Boolean).join(' · '); delete o.time;
+      if (job) o.wardrobe = wear;
+      if (minor) o.companion = 'מלווה מבוגר/ת חובה בכל יום העבודה';
+      o.policy = $('input[name=pol]:checked').value;
+      return { o, d };
+    };
+    const paint = () => { const { o } = read(); $('#prev').innerHTML = LBL.filter(([k]) => val(k, o)).map(([k, l]) => `<div><dt>${l}</dt><dd>${esc(val(k, o))}</dd></div>`).join('') || '<p class="empty" style="padding:16px">הסיכום יופיע כאן.</p>'; };
+    V.addEventListener('input', paint); V.addEventListener('change', paint); paint();
+    $('#send').onclick = async () => {
+      const { o, d } = read(), E = $('#e'); E.textContent = '';
+      if (!o.role || !d || !$('#f-time').value.trim() || !o.city || !o.pay) return (E.textContent = 'חסרים פרטי חובה: תפקיד, תאריך, שעה, עיר וסכום.');
+      if (!$('#ok').checked) return (E.textContent = 'צריך לסמן שבדקת את כל הסעיפים.');
+      $('#send').disabled = true;
+      const r = hsId ? await sb.rpc('hs_update_terms', { p_id: hsId, p_terms: o, p_work_date: d })
+        : await sb.rpc('hs_create', { p_job: null, p_app: appId, p_req: appId ? null : reqId, p_terms: o, p_work_date: d });
+      if (r.error) { $('#send').disabled = false; return (E.textContent = errText(r.error)); }
+      location.href = '/handshake?id=' + (hsId || r.data) + '&sent=1';
+    };
+  }
+
+  // ---------- S24: view, confirm, change, postpone, cancel, after the day ----------
+  async function show(M, V) {
+    const id = Q.get('id');
+    const { data: h, error } = await sb.rpc('hs_get', { p_id: id });
+    if (error || !h) { hero('', 'לחיצת היד לא זמינה', ''); V.innerHTML = '<div class="panel"><p class="sub">ייתכן שהקישור שגוי, או שאין לך גישה ללחיצת היד הזו.</p><a class="btn btn-line" href="/me">לאזור האישי</a></div>'; return; }
+    if (Q.get('sent')) { toast('לחיצת היד נשלחה לאישור.'); history.replaceState(null, '', '/handshake?id=' + id); }
+    const me = h.me, iA = me === 'a', other = iA ? h.names.b : h.names.a, t = h.terms || {};
+    const myOk = iA ? h.a_confirmed_at : h.b_confirmed_at, otherOk = iA ? h.b_confirmed_at : h.a_confirmed_at;
+    const today = new Date().toLocaleDateString('en-CA'), dayPassed = h.work_date && h.work_date <= today;
+    const myDone = iA ? h.a_completed_at : h.b_completed_at, otherDone = iA ? h.b_completed_at : h.a_completed_at;
+    let prevT = null;
+    if (h.version > 1) { const { data: pv } = await sb.from('handshake_versions').select('terms').eq('handshake_id', id).eq('version', h.version - 1).maybeSingle(); prevT = pv?.terms || null; }
+    const kick = `לחיצת יד · ${esc(h.title || h.job_title || '')} · ${esc(h.names.a)} ⟷ ${esc(h.names.b)}`;
+    let st, ttl, lead, pill;
+    if (h.status === 'cancelled') { ttl = 'לחיצת היד בוטלה'; lead = h.cancel_kind === 'exempt' ? 'בוטלה מסיבה שלא נספרת אף פעם. לא נרשם דבר.' : 'ביטול הוא לא הפרה. הסיכום נשמר באתר לשני הצדדים.'; pill = ['בוטלה', 'var(--gray-15)']; }
+    else if (h.status === 'completed' || (h.status === 'locked' && dayPassed)) { ttl = myDone ? 'תודה. התשובה שלך נשמרה' : 'העבודה הסתיימה. איך היה?'; lead = 'סמנו אם הסיכום קוים, ואז תוכלו לכתוב ביקורת אחד על השני.'; pill = h.status === 'completed' ? ['הושלם', 'var(--teal-12)'] : ['הושלם · ממתין לסיכום', 'var(--teal-12)']; }
+    else if (h.status === 'locked') { ttl = 'לחיצת יד הושלמה'; lead = 'שני הצדדים אישרו. הסיכום נעול ונשמר באתר, וזה הבסיס לכל מה שקורה ביום העבודה.'; pill = ['נעול · 2 אישורים', 'var(--teal-12)']; }
+    else if (h.change_note) { ttl = iA ? `${other} ביקש/ה תיקון` : 'ביקשת תיקון'; lead = iA ? 'ערכו את התנאים ושלחו גרסה חדשה. הגרסה הקודמת נשמרת.' : 'מחכים לגרסה מתוקנת. תקבל/י אותה כאן לאישור.'; pill = ['תיקון מבוקש', 'var(--gold-12)']; }
+    else if (!myOk) { ttl = h.version > 1 ? `${other} שלח/ה גרסה מעודכנת` : `${other} אישר/ה. מחכים לאישור שלך`; lead = h.version > 1 ? 'הסעיפים שהשתנו מסומנים. השינוי לא תקף עד שתאשר/י אותו. הגרסה הקודמת נשמרת.' : 'זה המסמך שקובע מה הוסכם. קראו כל סעיף לפני האישור. אחרי ששני הצדדים מאשרים, הוא ננעל.'; pill = ['ממתין לאישורך', 'var(--gold-12)']; }
+    else { ttl = `נשלח. מחכים לאישור של ${other}`; lead = 'הסיכום נשלח לצד השני. אפשר לערוך עד שיאשר/תאשר, וכל עריכה יוצרת גרסה חדשה.'; pill = ['ממתין לצד השני', 'var(--gold-12)']; }
+    $('#kick').innerHTML = kick; $('#ttl').textContent = ttl; $('#lead').textContent = lead;
+
+    const rows = LBL.filter(([k]) => val(k, t)).map(([k, l]) => {
+      const was = prevT && prevT[k] !== undefined && val(k, prevT) !== val(k, t) ? val(k, prevT) : null;
+      return `<div${was ? ' class="chg"' : ''}><dt>${l}</dt><dd>${esc(val(k, t))}${was ? ` <span class="hs-was">השתנה: היה "${esc(was)}"</span>` : ''}</dd></div>`; }).join('');
+    const party = (n, ok, you) => `<div class="hs-party${ok ? ' on' : ''}"><span class="hs-dot" aria-hidden="true">${esc((n || '?')[0])}</span><div><b>${esc(n)}${you ? ' (את/ה)' : ''}</b><small>${ok ? `אישר/ה · ${tm(ok)}` : 'טרם אישר/ה'}</small></div></div>`;
+
+    let act = '';
+    if (h.status === 'draft') {
+      if (!iA && h.change_note) act = `<p class="hs-note"><b>הבקשה שלך:</b> ${esc(h.change_note)}</p>`;
+      else if (iA && h.change_note) act = `<p class="hs-note"><b>${esc(other)} ביקש/ה:</b> ${esc(h.change_note)}</p><a class="btn btn-gold hs-big" href="/handshake?id=${id}&edit=1">עריכת התנאים ושליחת גרסה חדשה</a>`;
+      else if (!myOk) act = `${h.b_minor && !iA ? '<p class="hs-minor">את/ה מאשר/ת כהורה. מלווה מבוגר/ת חובה בכל יום העבודה.</p>' : ''}<label class="check" style="margin-top:12px"><input type="checkbox" id="ok"> קראתי את כל הסעיפים. אני מאשר/ת אותם ומתחייב/ת לעמוד בהם, ואני יודע/ת שאפשר לעצור אם יבקשו ממני משהו שלא כתוב כאן.</label>
+        <div class="hs-btns"><button class="btn btn-gold hs-big" type="button" id="conf">לחיצת יד: אני מאשר/ת</button>${iA ? '' : '<button class="btn btn-line" type="button" id="chg">בקשת תיקון</button>'}</div>
+        <div id="chgbox" hidden><div class="fld" style="margin-top:12px"><label for="chgt">מה לתקן? <small>בלי פרטי קשר</small></label><textarea id="chgt" rows="3" maxlength="600" placeholder="למשל: אפשר להתחיל ב-09:00?"></textarea></div><button class="btn btn-dark" type="button" id="chgs">שליחת בקשת התיקון</button></div>`;
+      else if (iA) act = `<a class="btn btn-line" href="/handshake?id=${id}&edit=1" style="margin-top:12px">עריכת התנאים</a>`;
+      act += `<button class="btn btn-line hs-wide" type="button" id="cxd">ביטול לחיצת היד</button>`;
+    } else if (h.status === 'locked' && !dayPassed) {
+      if (h.postpone_by && h.postpone_by !== M.uid) act = `<div class="hs-note"><b>${esc(other)} מציע/ה לדחות ל-${esc(dd(h.postpone_date))}.</b> אם תסכימ/י, המועד מתעדכן והגרסה הקודמת נשמרת.</div><div class="hs-btns"><button class="btn btn-gold" type="button" id="ppy">מסכימ/ה לדחייה</button><button class="btn btn-line" type="button" id="ppn">לא מתאים</button></div>`;
+      else if (h.postpone_by) act = `<p class="hs-note">הצעת דחייה ל-${esc(dd(h.postpone_date))}. מחכים לתשובה של ${esc(other)}.</p>`;
+      act += `<button class="btn btn-line hs-wide" type="button" id="cxo">דחייה או ביטול</button>`;
+    }
+    const hoursTo = h.work_date ? (new Date(h.work_date + 'T08:00') - Date.now()) / 36e5 : 999;
+    const cxPanel = h.status === 'locked' && !dayPassed ? `<section class="panel hs-cx" id="cx" hidden>
+      <h2>קודם כול: אפשר לדחות?</h2><p class="sub">הציעו תאריך אחר. אם הצד השני מסכים, לחיצת היד מתעדכנת והגרסה הקודמת נשמרת.</p>
+      <div class="fld"><label for="ppd">תאריך חלופי</label><input id="ppd" type="date" min="${today}"></div><button class="btn btn-gold hs-wide" type="button" id="pps">הצעת דחייה</button>
+      <hr><h3>או ביטול. סיבה (לא חובה)</h3><p class="hint">לא חייבים להסביר. הצד השני יקבל הודעה קבועה ומנומסת.</p>
+      <div class="hs-rs" role="radiogroup" aria-label="סיבת ביטול">${REASONS.map(r => `<label><input type="radio" name="cxr" value="${r}">${r}</label>`).join('')}</div>
+      <p class="${hoursTo > 72 ? 'hs-teal' : 'hs-note'}" style="margin-top:12px">${hoursTo > 72 ? '<b>ביטול רגיל:</b> יותר מ-72 שעות לפני העבודה. לא נרשם דבר ואין דמי ביטול.' : '<b>ביטול מאוחר:</b> פחות מ-72 שעות לפני. נרשם לצוות בלבד, לא בכרטיס. דמי ביטול לפי לחיצת היד. בריאות, משפחה ומצב ביטחוני לא נספרים אף פעם.'}</p>
+      <button class="btn btn-line hs-wide" type="button" id="cxs">ביטול העבודה</button></section>` : '';
+    let done = '';
+    if ((h.status === 'locked' && dayPassed) || h.status === 'completed') {
+      if (!myDone) done = `<section class="panel hs-done"><h2>איך היה יום העבודה?</h2><p class="sub">כל צד עונה בנפרד, והצד השני לא רואה את התשובה שלך. אחרי ששניכם עונים, או אחרי 7 ימים, נפתחת ביקורת.</p>
+        <div class="hs-rs hs-col1" role="radiogroup" aria-label="האם הסיכום קוים">${[['yes', 'כן, הכול לפי הסיכום'], ['partial', 'בחלקו'], ['no', 'העבודה לא התקיימה']].map(([k, l]) => `<label><input type="radio" name="dn" value="${k}">${l}</label>`).join('')}</div>
+        <div id="dnbox" hidden><div class="fld" style="margin-top:12px"><label for="dnt">מה לא תאם לסיכום? <small>מגיע לצוות בלבד</small></label><textarea id="dnt" rows="3" maxlength="1000"></textarea></div></div>
+        <p class="err" id="dne" role="alert"></p><button class="btn btn-gold hs-big" type="button" id="dns">שליחה</button>
+        <p class="hint" style="margin-top:8px">ביקורת אפשר לכתוב רק אחרי לחיצת יד שהושלמה. כך כל ביקורת באתר מבוססת על עבודה אמיתית.</p></section>`;
+      else done = `<section class="panel hs-done"><h2>התשובה שלך נשמרה</h2><p class="sub">${h.reviewable ? (h.my_review ? 'כתבת ביקורת. תודה.' : 'אפשר לכתוב ביקורת. מערכת הביקורות עולה בשלב הבא, ותופיע כאן.') : `${otherDone ? '' : `מחכים לתשובה של ${esc(other)}. `}הביקורת תיפתח אחרי ששניכם עונים, או 7 ימים אחרי התשובה הראשונה.`}</p></section>`;
+    }
+    const cxInfo = h.status === 'cancelled' ? `<section class="panel"><h2>פרטי הביטול</h2><p class="sub">בוטלה ב-${tm(h.cancelled_at)}${h.cancelled_by === M.uid ? ' על ידך' : ''}.${h.cancel_reason ? ' סיבה: ' + esc(h.cancel_reason) + '.' : ''} ${h.cancel_kind === 'late' ? 'ביטול מאוחר: נרשם לצוות בלבד, לא בכרטיס.' : h.cancel_kind === 'exempt' ? 'סיבה שלא נספרת אף פעם.' : 'ביטול רגיל, לא נרשם דבר.'}</p></section>` : '';
+
+    V.innerHTML = `<div class="hs-top"><span class="tag" style="--c:${pill[1]};font-size:15px;padding:6px 16px">${pill[0]}</span>${h.work_date ? `<span class="muted">יום העבודה: ${esc(dd(h.work_date))}</span>` : ''}</div>
+      <div class="hs-grid"><div class="hs-col">
+        <section class="hs-terms"><div class="hs-terms-h"><h2>סיכום התנאים</h2><span>גרסה ${h.version} · נשמר באתר לשני הצדדים</span></div><dl>${rows}</dl></section>
+        ${done}${cxInfo}
+      </div><div class="hs-col">
+        ${h.status === 'cancelled' ? '' : `<section class="panel"><h2 style="font-size:19px">אישורים</h2><div class="hs-parties">${party(h.names.a, h.a_confirmed_at, iA)}${party(h.b_minor ? `${h.names.b} (באישור הורה)` : h.names.b, h.b_confirmed_at, !iA)}</div><p class="err" id="e" role="alert"></p>${act}</section>`}
+        ${cxPanel}${PROMISE}
+        <button class="hs-link" type="button" id="rep">משהו לא תואם? דיווח לצוות</button>
+      </div></div>`;
+
+    const run = async (p, ok) => { const r = await p; if (r.error) { const E = $('#e') || $('#dne'); if (E) E.textContent = errText(r.error); else toast(errText(r.error), 'err'); return false; } toast(ok); setTimeout(() => location.reload(), 900); return true; };
+    $('#rep').onclick = () => h.request_id ? openReport('request', h.request_id, 'לחיצת יד') : h.job_id ? openReport('job', h.job_id, 'לחיצת יד') : toast('אפשר לדווח מתוך הכרטיס של הצד השני.');
+    $('#conf')?.addEventListener('click', () => { if (!$('#ok').checked) return ($('#e').textContent = 'צריך לסמן שקראת ואישרת את כל הסעיפים.'); $('#conf').disabled = true; run(sb.rpc('hs_confirm', { p_id: id, p_version: h.version }), 'אישרת. לחיצת היד נרשמה.').then(ok => { if (!ok) $('#conf').disabled = false; }); });
+    $('#chg')?.addEventListener('click', () => { $('#chgbox').hidden = false; $('#chgt').focus(); });
+    $('#chgs')?.addEventListener('click', () => { const n = $('#chgt').value.trim(); if (!n) return ($('#e').textContent = 'כתבו מה לתקן.'); run(sb.rpc('hs_request_change', { p_id: id, p_note: n }), 'בקשת התיקון נשלחה.'); });
+    const arm = (b, txt) => { if (b.dataset.armed) return true; b.dataset.armed = 1; b.textContent = txt; return false; };
+    $('#cxd')?.addEventListener('click', e => { if (arm(e.target, 'לחיצה נוספת לאישור הביטול')) run(sb.rpc('hs_cancel', { p_id: id, p_reason: null }), 'לחיצת היד בוטלה.'); });
+    $('#cxo')?.addEventListener('click', () => { $('#cx').hidden = false; $('#cx').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+    $('#pps')?.addEventListener('click', () => { const d = $('#ppd').value; if (!d) return toast('בחרו תאריך חלופי.', 'err'); run(sb.rpc('hs_propose_postpone', { p_id: id, p_date: d }), 'הצעת הדחייה נשלחה.'); });
+    $('#ppy')?.addEventListener('click', () => run(sb.rpc('hs_answer_postpone', { p_id: id, p_accept: true }), 'המועד עודכן.'));
+    $('#ppn')?.addEventListener('click', () => run(sb.rpc('hs_answer_postpone', { p_id: id, p_accept: false }), 'ההצעה נדחתה. המועד נשאר כמו שהיה.'));
+    $('#cxs')?.addEventListener('click', e => { if (arm(e.target, 'לחיצה נוספת לאישור הביטול')) run(sb.rpc('hs_cancel', { p_id: id, p_reason: $('input[name=cxr]:checked')?.value || null }), 'העבודה בוטלה. הצד השני יקבל הודעה.'); });
+    $$('input[name=dn]').forEach(i => i.addEventListener('change', () => { $('#dnbox').hidden = i.value === 'yes'; }));
+    $('#dns')?.addEventListener('click', () => { const o = $('input[name=dn]:checked')?.value; if (!o) return ($('#dne').textContent = 'בחרו תשובה.'); run(sb.rpc('hs_outcome', { p_id: id, p_outcome: o, p_note: o === 'yes' ? null : $('#dnt').value.trim() }), 'תודה. התשובה נשמרה.'); });
+  }
+}
+</script>

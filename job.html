@@ -63,8 +63,11 @@
     if (own) {
       act.innerHTML = `<span class="tag">${({ pending: 'בבדיקה', approved: 'פורסמה', rejected: 'לא אושרה', closed: 'נסגרה', expired: 'פגה' })[j.status]}</span>`;
       const { data: apps } = await sb.from('applications').select('id,status,note,applicant,created_at').eq('job_id', j.id);
-      $('#apps').innerHTML = `<h2 style="font-size:20px;font-weight:800">מועמדויות (${(apps || []).length})</h2><div class="list">` + (apps || []).map(a => `<div class="item"><div><p>${esc(a.note) || '<span class="muted">בלי הערה</span>'}</p><small class="muted">${new Date(a.created_at).toLocaleDateString('he-IL')} · ${esc(a.status)}</small></div>
-        <div class="row" style="margin:0"><button class="btn btn-sm btn-line" data-a="${a.id}" data-s="shortlisted">לרשימה הקצרה</button><button class="btn btn-sm btn-danger" data-a="${a.id}" data-s="declined">לא מתאים</button></div></div>`).join('') + '</div>';
+      const { data: hss } = await sb.from('handshakes').select('id,party_b,status').eq('job_id', j.id).neq('status', 'cancelled');
+      const HS = Object.fromEntries((hss || []).map(x => [x.party_b, x]));
+      const APS = { submitted: 'הוגשה', shortlisted: 'ברשימה הקצרה', declined: 'לא מתאים', hired: 'נבחר/ה', withdrawn: 'בוטלה' };
+      $('#apps').innerHTML = `<h2 style="font-size:20px;font-weight:800">מועמדויות (${(apps || []).length})</h2><div class="list">` + (apps || []).map(a => `<div class="item"><div><p>${esc(a.note) || '<span class="muted">בלי הערה</span>'}</p><small class="muted">${new Date(a.created_at).toLocaleDateString('he-IL')} · ${esc(APS[a.status] || a.status)}</small></div>
+        <div class="row" style="margin:0">${HS[a.applicant] ? `<a class="btn btn-sm btn-gold" href="/handshake?id=${HS[a.applicant].id}">ללחיצת היד</a>` : ['shortlisted', 'hired'].includes(a.status) ? `<a class="btn btn-sm btn-gold" href="/handshake?app=${a.id}">יצירת לחיצת יד</a>` : `<button class="btn btn-sm btn-line" data-a="${a.id}" data-s="shortlisted">לרשימה הקצרה</button>`}${a.status !== 'declined' && !HS[a.applicant] ? `<button class="btn btn-sm btn-danger" data-a="${a.id}" data-s="declined">לא מתאים</button>` : ''}</div></div>`).join('') + '</div>';
       $$('#apps [data-a]').forEach(b => b.onclick = async () => {
         const { error } = await sb.from('applications').update({ status: b.dataset.s }).eq('id', b.dataset.a);
         toast(error ? errText(error) : 'עודכן', error ? 'err' : 'ok');
