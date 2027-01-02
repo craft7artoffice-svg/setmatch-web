@@ -198,9 +198,9 @@ async function disablePush() {
   return 'off';
 }
 // offer right after the verification step: "we'll tell you when the account is approved"
-async function offerPush(then) {
+async function offerPush(then, key = 'sm_push_offer') {
   const st = await pushState();
-  let seen = null; try { seen = localStorage.getItem('sm_push_offer'); } catch (_) {}
+  let seen = null; try { seen = localStorage.getItem(key); } catch (_) {}
   if (st === 'on' || st === 'denied' || st === 'no' || (seen && Date.now() - +seen < 14 * 864e5)) return then && then();
   const d = document.createElement('dialog'); d.className = 'rpt push-offer';
   d.innerHTML = `<form method="dialog"><div class="po-ic" aria-hidden="true">🔔</div><h2 style="margin:0;font-size:22px">לעדכן אותך כשהחשבון יאושר?</h2>
@@ -209,7 +209,7 @@ async function offerPush(then) {
     <p class="err" id="po-e"></p>
     <div class="row" style="margin:0">${st === 'ios-install' ? '<button class="btn btn-gold" value="x">הבנתי</button>' : '<button class="btn btn-gold" type="button" id="po-y">כן, תעדכנו אותי</button><button class="btn btn-line" value="x">לא עכשיו</button>'}</div></form>`;
   document.body.append(d);
-  d.addEventListener('close', () => { try { localStorage.setItem('sm_push_offer', String(Date.now())); } catch (_) {} d.remove(); then && then(); });
+  d.addEventListener('close', () => { try { localStorage.setItem(key, String(Date.now())); } catch (_) {} d.remove(); then && then(); });
   d.querySelector('#po-y')?.addEventListener('click', async () => {
     const r = await enablePush();
     if (r === 'on') { d.close(); toast('מעולה! נעדכן אותך בטלפון.'); }
@@ -252,7 +252,10 @@ async function requireLogin() {
 
 // header: swap login/join for "my area" and logout when signed in
 async function paintHeader() {
+  // always-available install entry in the menu (needed for push on iPhone)
+  if (!isStandalone()) $$('#nav').forEach(n => { if (!n.querySelector('.nav-inst')) { n.insertAdjacentHTML('beforeend', '<button type="button" class="nav-inst">📲 התקנת האפליקציה</button>'); n.querySelector('.nav-inst').onclick = () => openInstall(); } });
   const m = await me();
+  if (m && isStandalone()) setTimeout(() => offerPush(null, 'sm_push_offer_sa'), 1500);
   const acts = $$('.hdr .acts');
   if (!m) return;
   acts.forEach(a => {
@@ -642,7 +645,7 @@ function installBox(onClose) {
 }
 function openInstall() {
   if (isStandalone()) return toast('SetMatch כבר במסך הבית.');
-  if (!_installEvt && !isIOS()) return toast('אפשר להוסיף מתפריט הדפדפן: "הוספה למסך הבית" או "התקנת אפליקציה".');
+  if (!_installEvt && !isIOS()) return toast('בתפריט הדפדפן (⋮) בוחרים "הוספה למסך הבית" או "התקנת אפליקציה".');
   document.querySelector('.inst')?.remove(); installBox();
 }
 window.addEventListener('appinstalled', () => lsSet('sm_installed', '1'));

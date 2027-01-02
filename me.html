@@ -13,9 +13,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/site.css?v=256514f1">
+<link rel="stylesheet" href="/assets/site.css?v=0f26fc49">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.47.10/dist/umd/supabase.min.js"></script>
-<script src="/assets/app.js?v=256514f1"></script>
+<script src="/assets/app.js?v=0f26fc49"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -92,7 +92,7 @@
       <div class="panel"><h2>ההצעות שפרסמתי</h2><div class="list">${(jobs.data || []).map(j => `<a class="item" href="/job?id=${j.id}" style="text-decoration:none"><b>${esc(j.title)}</b><span class="tag">${({ pending: 'בבדיקה', approved: 'פורסמה', rejected: 'לא אושרה', closed: 'נסגרה', expired: 'פגה' })[j.status]}</span></a>`).join('') || '<p class="empty">עוד לא פרסמת הצעות.</p>'}</div></div>
       <div class="panel"><h2>הדיווחים שלי</h2><p class="sub">רק את/ה והצוות רואים את הדיווחים. הצד השני לא יודע מי דיווח.</p><div class="list">${(myRep.data || []).map(r => `<div class="item"><div><b>R-${String(r.ref_no).padStart(4, '0')} · ${esc(r.reason)}</b><small class="muted" style="display:block">${({ card: 'כרטיס', job: 'מודעה', request: 'פנייה' })[r.target_type] || ''} · ${new Date(r.created_at).toLocaleDateString('he-IL')}</small>${r.reporter_message ? `<p style="margin-top:6px;white-space:pre-line">${esc(r.reporter_message)}</p>` : ''}</div><span class="tag" style="--c:${r.status === 'closed' ? 'var(--teal-12)' : 'var(--gold-12)'}">${({ open: 'התקבל', in_review: 'בטיפול', closed: 'טופל' })[r.status] || esc(r.status)}</span></div>`).join('') || '<p class="empty">לא שלחת דיווחים. אם משהו מרגיש לא בסדר, יש כפתור דיווח בכל כרטיס, מודעה ופנייה.</p>'}</div></div>
       <div class="panel"><h2>משתמשים שחסמתי</h2><p class="sub">אתם לא רואים אחד את השני, ולא יכולים לשלוח פניות אחד לשני. ביטול חסימה לא שולח שום הודעה.</p><div class="list" id="blocks">${(myBlk.data || []).map(b => `<div class="item"><span>${esc(b.first_name)} <small class="muted">· מ-${new Date(b.created_at).toLocaleDateString('he-IL')}</small></span><button class="btn btn-line btn-sm" type="button" data-unb="${b.blocked}">ביטול חסימה</button></div>`).join('') || '<p class="empty">לא חסמת אף אחד.</p>'}</div></div>
-      <div class="panel" id="inst"><h2>SetMatch במסך הבית</h2><p class="sub">פתיחה בלחיצה, במסך מלא, בלי לחפש את האתר.</p><button class="btn btn-line" type="button" id="instb">הוספה למסך הבית</button></div>
+      <div class="panel" id="inst"${isStandalone() ? ' hidden' : ''}><h2>SetMatch במסך הבית</h2><p class="sub">פתיחה בלחיצה, במסך מלא, וקבלת התראות לטלפון. באייפון, התראות עובדות רק אחרי ההתקנה.</p><button class="btn btn-line" type="button" id="instb">הוספה למסך הבית</button></div>
       <div class="panel" id="pushp"><h2>התראות לטלפון</h2><div id="pushb"><div class="skel"><i></i></div></div></div>
       <div class="panel" id="acct"></div>`;
     if (c) { paintComplete(c); paintLicenses(); }
@@ -366,6 +366,6 @@
     </nav>
   </div>
 </footer>
-<script src="/assets/site.js?v=256514f1"></script>
+<script src="/assets/site.js?v=0f26fc49"></script>
 </body>
 </html>
