@@ -22,11 +22,11 @@
     const E = M.enf || { level: 'ok' };
     if (E.level === 'removed') {
       const reason = `<section class="jn-card"><h2 class="jn-h3">סיבת ההסרה</h2>
-        <p style="font-size:17px;line-height:1.7;margin:0">${esc(E.reason || '')}</p>
+        <p style="font-size:17px;line-height:1.45;margin:0">${esc(E.reason || '')}</p>
         <p class="jn-note">הכרטיס לא מוצג לאף אחד. הפניות והמועמדויות שלך הוקפאו. אי אפשר לפתוח חשבון חדש עם אותה תעודת זהות או אותו מייל.</p></section>`;
       if (E.appeal_at && E.decision === 'rejected') {
         head('החשבון הוסר', 'הבקשה נבדקה', 'אחרי בדיקה, ההסרה נשארת בתוקף.', 'var(--dark)', 'agency');
-        view.innerHTML = reason + `<section class="jn-card"><h2 class="jn-h3">תשובת הצוות</h2><p style="margin:0;line-height:1.7">${esc(E.message || 'הבקשה לא אושרה.')}</p></section>`;
+        view.innerHTML = reason + `<section class="jn-card"><h2 class="jn-h3">תשובת הצוות</h2><p style="margin:0;line-height:1.45">${esc(E.message || 'הבקשה לא אושרה.')}</p></section>`;
       } else if (E.appeal_at) {
         head('בקשת חזרה', 'הבקשה אצלנו', 'נעדכן במייל ובמסך הזה כשתהיה החלטה.', 'var(--teal)', 'pro');
         view.innerHTML = reason + `<section class="jn-minor"><strong>✓ הבקשה נשלחה ב-${fmt(E.appeal_at)}</strong><span>הצוות יקרא אותה ויחליט. עד אז החשבון נשאר מוסר.</span></section>`;

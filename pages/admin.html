@@ -213,7 +213,7 @@ dl.kv dt{color:#5e5d5d}dl.kv dd{margin:0;font-weight:500}
     const P = $('#upan');
     if (mode === 'remove') {
       P.innerHTML = `<form class="upanel" id="uf" novalidate><div><h3 style="font-size:22px">הסרה מהאתר</h3>
-        <p class="hint" style="font-size:15px;line-height:1.6;margin-top:6px">הכרטיס יוצא מהמאגר מיד, והחשבון ננעל. הכרטיס והפרטים נשמרים עם סיבת ההסרה. אי אפשר להירשם שוב עם אותה תעודת זהות או אותו מייל, עד שמחליטים אחרת. פניות ומועמדויות פתוחות נסגרות.</p></div>
+        <p class="hint" style="font-size:15px;line-height:1.45;margin-top:6px">הכרטיס יוצא מהמאגר מיד, והחשבון ננעל. הכרטיס והפרטים נשמרים עם סיבת ההסרה. אי אפשר להירשם שוב עם אותה תעודת זהות או אותו מייל, עד שמחליטים אחרת. פניות ומועמדויות פתוחות נסגרות.</p></div>
         <div class="fld"><label for="ur" style="font-weight:700">סיבה שהמשתמש/ת יראה</label>
           <select id="urp"><option value="">בחירת סיבה…</option>${REASONS.map(r => `<option>${r}</option>`).join('')}</select>
           <textarea id="ur" rows="3" maxlength="500"></textarea><small class="hint">מוצג במסך החשבון. בלי פרטים על מי שדיווח.</small></div>
@@ -229,7 +229,7 @@ dl.kv dt{color:#5e5d5d}dl.kv dd{margin:0;font-weight:500}
       };
     } else if (mode === 'delete') {
       P.innerHTML = `<form class="upanel" id="uf" novalidate><div><h3 style="font-size:22px">מחיקה לצמיתות</h3>
-        <p class="hint" style="font-size:15px;line-height:1.6;margin-top:6px">כל החשבון נמחק ולא ניתן לשחזר: כרטיס, פרטים אישיים, תמונות, מסמכים, פניות, משרות ומועמדויות. אותו אדם יוכל להירשם מחדש מאפס, עם אותו מייל ואותה תעודת זהות.</p></div>
+        <p class="hint" style="font-size:15px;line-height:1.45;margin-top:6px">כל החשבון נמחק ולא ניתן לשחזר: כרטיס, פרטים אישיים, תמונות, מסמכים, פניות, משרות ומועמדויות. אותו אדם יוכל להירשם מחדש מאפס, עם אותו מייל ואותה תעודת זהות.</p></div>
         <ul class="box" style="margin:0;list-style:none;display:grid;gap:8px" id="ucnt"><li>סופר מה יימחק…</li></ul>
         <div class="fld"><label for="un" style="font-weight:700">סיבה (פנימית) 🔒</label><input type="text" id="un" maxlength="300"></div>
         <div class="fld" style="max-width:260px"><label for="uc" style="font-weight:700">להקליד "מחיקה" לאישור</label><input type="text" id="uc" placeholder="מחיקה" autocomplete="off"></div>
@@ -256,7 +256,7 @@ dl.kv dt{color:#5e5d5d}dl.kv dd{margin:0;font-weight:500}
       P.innerHTML = `<form class="upanel teal" id="uf" novalidate>
         <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><h3 style="font-size:22px">${hasAppeal ? 'בקשת חזרה' : 'החזרת החשבון'}</h3><span class="hint">הוסר/ה ב-${fmt(e.removed_at).split(',')[0]}${hasAppeal ? ' · הבקשה נשלחה ב-' + fmt(e.appeal_at).split(',')[0] : ''}</span></div>
         <div class="box"><strong>סיבת ההסרה:</strong> ${esc(e.user_reason || '')}${e.note ? `<br><span class="hint">הערה פנימית: ${esc(e.note)}</span>` : ''}</div>
-        ${hasAppeal ? `<div class="box t" style="font-size:16px;line-height:1.7"><strong style="display:block;margin-bottom:4px">מה המשתמש/ת כתב/ה:</strong>${esc(e.appeal_text)}</div>` : ''}
+        ${hasAppeal ? `<div class="box t" style="font-size:16px;line-height:1.45"><strong style="display:block;margin-bottom:4px">מה המשתמש/ת כתב/ה:</strong>${esc(e.appeal_text)}</div>` : ''}
         <fieldset class="fld" style="gap:10px"><legend style="font-weight:800;margin-bottom:10px">ההחלטה</legend>
           <label class="opt"><input type="radio" name="dec" value="full"> החזרה מלאה, בלי הגבלות</label>
           <div class="opt" style="flex-direction:column;align-items:stretch;gap:12px;cursor:default"><label style="display:flex;gap:10px;align-items:center;font-weight:700;cursor:pointer"><input type="radio" name="dec" value="limited" checked> החזרה עם הגבלות</label>

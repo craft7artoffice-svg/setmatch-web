@@ -56,7 +56,7 @@
       ${req(j.requirements?.hard, 'חובה')}${req(j.requirements?.soft, 'עדיף')}
       <div class="row" id="act"></div>
       ${own ? '' : '<p style="margin-top:14px"><button class="btn btn-line btn-sm" id="rep" type="button">דיווח על המודעה</button></p>'}
-      ${own ? '<div id="apps" style="margin-top:20px"></div>' : ''}
+      ${own ? '<div id="apps" style="margin-top:12px"></div>' : ''}
     </div>`;
     const act = $('#act');
     $('#rep')?.addEventListener('click', () => openReport('job', j.id, 'מודעה: ' + j.title));
