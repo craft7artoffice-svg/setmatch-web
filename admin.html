@@ -480,7 +480,7 @@ dl.kv dt{color:#5e5d5d}dl.kv dd{margin:0;font-weight:500}
   }
 
   let RVT = 'rev';
-  const RVREASONS = ['יש בטקסט פרטי קשר', 'עלבון או פגיעה אישית', 'תוכן שלא קשור לעבודה', 'פרטים על קטין/ה', 'ביקורת על ביטול מוצדק'];
+  const RVREASONS = ['עלבון או פגיעה אישית', 'תוכן שלא קשור לעבודה', 'פרטים על קטין/ה', 'ביקורת על ביטול מוצדק'];
   async function rv() {
     const { data: Qd, error } = await sb.rpc('admin_reviews_queue');
     if (error) { V.innerHTML = `<p class="err">${errText(error)}</p>`; return; }
@@ -498,7 +498,7 @@ dl.kv dt{color:#5e5d5d}dl.kv dd{margin:0;font-weight:500}
     V.innerHTML = `<div class="ufilters" role="tablist">${T.map(([k, l, n]) => `<button type="button" data-rvt="${k}" aria-pressed="${k === RVT}">${l}${n ? ' · ' + n : ''}</button>`).join('')}</div>` + (RVT === 'rev'
       ? `<div class="list" style="gap:16px">${Object.values(byHs).map(g => `<div class="rv-pair">${g.map(rvCard).join('')}</div>`).join('') || '<p class="empty">אין ביקורות לבדיקה.</p>'}
         ${Qd.replies.length ? `<h2 style="font-size:20px;margin-top:20px">תגובות לבדיקה</h2>${Qd.replies.map(x => `<section class="rv-card"><small class="muted">תגובה של ${esc(x.who)} לביקורת:</small><blockquote>"${esc(x.body)}"</blockquote><p style="margin:0"><b>התגובה:</b> ${esc(x.reply)}</p><div class="row" style="margin:0"><button class="btn btn-gold btn-sm" data-rpa="${x.id}" data-x="approve">אישור</button><button class="btn btn-line btn-sm" data-rpa="${x.id}" data-x="reject">דחייה</button></div></section>`).join('')}` : ''}</div>
-        <section class="hs-teal" style="margin-top:16px"><b>מתי ביקורת מתפרסמת</b><ul><li>רק אחרי אישור, ורק יחד עם הביקורת של הצד השני. אם הצד השני לא כתב תוך 14 יום, היא מתפרסמת לבד.</li><li>החזרה לתיקון: הכותב/ת מקבל/ת את הסיבה ויכול/ה לתקן פעם אחת. הטיפ האישי נבדק באותה דרך.</li><li>ביקורת על קטין/ה לא מוצגת לאף אחד מלבד ההורה.</li></ul></section>`
+        <section class="hs-teal" style="margin-top:16px"><b>מתי ביקורת מתפרסמת</b><ul><li>טלפון, מייל וקישורים נחסמים כבר בזמן הכתיבה, ולכן לא מגיעים לבדיקה בכלל.</li><li>רק אחרי אישור, ורק יחד עם הביקורת של הצד השני. אם הצד השני לא כתב תוך 14 יום, היא מתפרסמת לבד.</li><li>החזרה לתיקון: הכותב/ת מקבל/ת את הסיבה ויכול/ה לתקן פעם אחת. הטיפ האישי נבדק באותה דרך.</li><li>ביקורת על קטין/ה לא מוצגת לאף אחד מלבד ההורה.</li></ul></section>`
       : `<div class="list">${Qd.outcomes.map(o => `<section class="panel"><h2 style="font-size:18px">${esc(o.title || 'לחיצת יד')} · ${esc(o.a)} ⟷ ${esc(o.b)}</h2>
           <p class="muted">${o.work_date ? new Date(o.work_date + 'T12:00').toLocaleDateString('he-IL') + ' · ' : ''}גרסה ${o.version} · ${esc(o.who)} ענה/תה "${OUT[o.outcome]}"</p>
           ${o.note ? `<p style="white-space:pre-line">"${esc(o.note)}"</p>` : ''}<p class="muted" style="font-size:14px">הצד השני: ${o.other ? OUT[o.other] : 'עוד לא ענה'}. התשובות לא מוצגות לצד השני.</p>
