@@ -37,7 +37,7 @@
         ${(revs.data || []).length ? `<p class="hint" style="margin-top:10px">בקשת עדכון אחרונה: ${({ pending: 'בבדיקה', approved: 'אושרה', rejected: 'לא אושרה' })[revs.data[0].status]}${revs.data[0].review_note ? ' · ' + esc(revs.data[0].review_note) : ''}</p>` : ''}
         <div id="editbox"></div></div>` : ''}
       ${c ? '<div id="complete"></div>' : ''}
-      ${c ? '<div class="panel"><h2>רישיונות והסמכות</h2><p class="sub">רשות: רישיון מאושר מוסיף את ה-10% האחרונים לכרטיס. בלי רישיונות מגיעים ל-90%, וכל האפשרויות באתר פתוחות. רישיון מופיע בכרטיס רק אחרי אישור, ויורד ממנו אוטומטית ביום שהוא פג. 30 יום לפני כן תופיע כאן תזכורת לחדש.</p><div id="licwarn"></div><div id="licbox" class="jn-chbody"></div><p class="err" id="le"></p><div class="row"><button class="btn btn-gold" id="ls" type="button">שמירה ושליחה לאישור</button></div></div>' : ''}
+      ${c ? '<div class="panel"><h2>רישיונות והסמכות</h2><p class="sub">בונוס לבחירתך: רק אם יש לך רישיון ורוצה להציג אותו. זה לא משפיע על אחוזי הכרטיס ולא מגביל שום דבר באתר. רישיון מופיע בכרטיס רק אחרי אישור, ויורד ממנו אוטומטית ביום שהוא פג. 30 יום לפני כן תופיע כאן תזכורת לחדש.</p><div id="licwarn"></div><div id="licbox" class="jn-chbody"></div><p class="err" id="le"></p><div class="row"><button class="btn btn-gold" id="ls" type="button">שמירה ושליחה לאישור</button></div></div>' : ''}
       <div class="panel" id="hsp"><h2>לחיצות יד</h2><p class="sub">הסיכום שקובע מה סוכם בכל עבודה. כאן מאשרים, מבקשים תיקון ומסמנים אחרי יום העבודה.</p><div class="list">${(myHs.data || []).map(h => `<a class="item" href="/handshake?id=${h.id}" style="text-decoration:none"><span><b>${esc(h.title)}</b> · ${esc(h.other_name)}${h.work_date ? ` <small class="muted">· ${new Date(h.work_date + 'T12:00').toLocaleDateString('he-IL')}</small>` : ''}</span><span class="tag" style="--c:${h.needs_me ? 'var(--gold)' : h.status === 'locked' || h.status === 'completed' ? 'var(--teal-12)' : 'var(--gray-15)'}">${h.needs_me ? 'מחכה לך' : ({ draft: 'ממתין לצד השני', locked: 'נעול · מאושר', completed: 'הושלם', cancelled: 'בוטלה' })[h.status]}</span></a>`).join('') || '<p class="empty">עוד אין לחיצות יד. לחיצת יד נפתחת אחרי פנייה שהתקבלה או מועמדות שעברה לרשימה הקצרה.</p>'}</div></div>
       <div class="panel" id="rvp"></div>
       <div class="panel"><h2>פניות אליי</h2><div class="list" id="inbox"></div></div>
@@ -67,8 +67,7 @@
       const g = grpOf(card.roles, R), scopes = new Set(['shared', ...(g === 'both' ? ['talent', 'pro'] : [g])]);
       const rel = R.attrs.filter(d => scopes.has(d.scope) && (!card.is_minor || d.allowed_minors) && d.id !== 'open_wear');
       const vals = { ...(card.attrs || {}), ...((priv && priv.attrs) || {}) };
-      const units = rel.length + 4, unit = 90 / units, pct = card.completion || 0;
-      const licOk = ((await sb.from('member_licenses').select('id').eq('owner', M.uid).eq('status', 'approved')).data || []).length > 0;
+      const units = rel.length + 4, unit = 100 / units, pct = card.completion || 0;
       const thr = R.thr || {}, top = Math.max(0, ...Object.values(thr), 0) || 80;
       const missing = rel.filter(d => vals[d.id] == null), byTopic = {};
       missing.forEach(d => (byTopic[d.topic] = byTopic[d.topic] || []).push(d));
@@ -77,7 +76,6 @@
       Object.entries(byTopic).forEach(([t, list]) => items.push({ k: 'attrs', t, l: t, d: list.map(x => x.name_he).join(', '), w: Math.round(list.length * unit), list }));
       if (!(card.bio || '').trim()) items.push({ k: 'bio', l: 'קצת עליי', d: '2–3 משפטים', w: Math.round(unit) });
       items.sort((a, b) => b.w - a.w);
-      if (!licOk) items.push({ k: 'lic', l: 'רישיונות והסמכות', d: 'רשות. ה-10% האחרונים: רק למי שיש רישיון נהיגה, שיט, רחפן, צלילה וכו׳. בלי רישיון מגיעים ל-90% וכל האפשרויות פתוחות.', w: 10 });
       const jobs = await sb.from('jobs').select('id', { count: 'exact', head: true }).eq('status', 'approved');
       const locked = Object.entries(thr).filter(([, p]) => pct < p);
       const title = pct >= top ? '🎉 הכרטיס פתוח' : pct >= top - 10 ? 'כמעט שם!' : 'עוד קצת וזה שלך';
@@ -96,7 +94,7 @@
         <div class="cc-perks">${Object.entries(thr).map(([f, p]) => `<span class="${pct >= p ? 'on' : ''}">${pct >= p ? '✓' : '🔒'} ${esc(R.thrLabel[f])}${pct >= p ? '' : ` · ${p}%`}</span>`).join('')}</div>
         ${pct < (thr.search || top) ? `<p class="hint">עד ${thr.search || top}% הכרטיס מוצג רק בסוף המאגר ולא מופיע בחיפוש. פניות שמגיעות אליך אפשר לקבל ולענות עליהן כבר עכשיו.</p>` : ''}
         <div class="cc-list">${items.map((x, i) => `<div class="cc-item"><div><strong>${esc(x.l)}</strong> <span class="cc-w">+${x.w}%</span><small>${esc(x.d)}</small></div>
-          ${x.k === 'lic' ? `<a class="btn btn-line btn-sm" href="#licbox" onclick="document.getElementById('licbox').scrollIntoView({block:'center'});return false">להוספת רישיון</a>` : x.k === 'photos' ? `<span class="hint">${card.status === 'approved' ? 'תמונות נוספות: דרך "בקשה לעדכון הכרטיס"' : '<a href="/join">להוספת תמונות</a>'}</span>` : `<button class="btn btn-gold btn-sm" type="button" data-ci="${i}">השלמה</button>`}
+          ${x.k === 'photos' ? `<span class="hint">${card.status === 'approved' ? 'תמונות נוספות: דרך "בקשה לעדכון הכרטיס"' : '<a href="/join">להוספת תמונות</a>'}</span>` : `<button class="btn btn-gold btn-sm" type="button" data-ci="${i}">השלמה</button>`}
           <div class="cc-form" id="cf${i}" hidden></div></div>`).join('') || '<p class="empty">הכל מלא. כל הכבוד!</p>'}</div></div>`;
       { const mt = document.querySelector('.cc-meter');
         if (lastDone != null && lastDone !== pct) animMeter(mt, lastDone, pct);

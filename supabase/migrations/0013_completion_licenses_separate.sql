@@ -1,0 +1,2 @@
+-- Reverts 0012: licenses are a separate bonus section and never count in the completion %.
+-- card_completion() now returns compute_completion() as is; the license trigger and the 90% cap were removed; all cards recomputed.
