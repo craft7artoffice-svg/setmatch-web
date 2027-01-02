@@ -668,3 +668,6 @@ html.pw-open{overflow:hidden}
 .pw small{color:var(--gray);font-size:13px}
 .pw .err{color:#ffb4ab}
 @media (prefers-reduced-motion:no-preference){.pw-in{animation:sm-rise .4s ease}}
+/* install button: phone menu only; header items never wrap */
+@media (min-width:821px){.nav-inst{display:none}}
+.nav a,.hdr .acts .btn{white-space:nowrap}
