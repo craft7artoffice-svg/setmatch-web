@@ -156,6 +156,53 @@ function barWin(B, m, txt) {
   }
   setTimeout(() => w.remove(), 2200);
 }
+// ---- web push ----
+const VAPID_PUBLIC = 'BH04eKsieylbPK7AtM2AgZ3j9-X9Mj4Y5b5qnkpDtxihfEadozp6xUxI01s8Hb_SYg05j9ObI33vBBNj5rUF4ro';
+const PUSH_TOPICS = [['account', 'אישור החשבון ומסמכים'], ['card', 'אישור הכרטיס'], ['request', 'פניות'], ['handshake', 'לחיצות יד ותזכורות'], ['review', 'ביקורות'], ['job', 'משרות ומועמדויות']];
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const pushAvailable = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+// 'on' | 'off' | 'denied' | 'ios-install' (iPhone: install to the home screen first) | 'no'
+async function pushState() {
+  if (!pushAvailable()) return /iphone|ipad|ipod/i.test(navigator.userAgent) && !isStandalone() ? 'ios-install' : 'no';
+  if (Notification.permission === 'denied') return 'denied';
+  try { const reg = await navigator.serviceWorker.ready; const sub = await reg.pushManager.getSubscription(); return sub && Notification.permission === 'granted' ? 'on' : 'off'; } catch (_) { return 'off'; }
+}
+async function enablePush() {
+  if (!pushAvailable()) return 'no';
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted') return perm === 'denied' ? 'denied' : 'off';
+  const reg = await navigator.serviceWorker.ready;
+  const key = Uint8Array.from(atob(VAPID_PUBLIC.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - VAPID_PUBLIC.length % 4) % 4)), c => c.charCodeAt(0));
+  const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+  const j = sub.toJSON();
+  const { error } = await sb.rpc('push_subscribe', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_ua: navigator.userAgent });
+  return error ? 'off' : 'on';
+}
+async function disablePush() {
+  try { const reg = await navigator.serviceWorker.ready; const sub = await reg.pushManager.getSubscription();
+    if (sub) { await sb.rpc('push_unsubscribe', { p_endpoint: sub.endpoint }); await sub.unsubscribe(); } } catch (_) {}
+  return 'off';
+}
+// offer right after the verification step: "we'll tell you when the account is approved"
+async function offerPush(then) {
+  const st = await pushState();
+  let seen = null; try { seen = localStorage.getItem('sm_push_offer'); } catch (_) {}
+  if (st === 'on' || st === 'denied' || st === 'no' || (seen && Date.now() - +seen < 14 * 864e5)) return then && then();
+  const d = document.createElement('dialog'); d.className = 'rpt push-offer';
+  d.innerHTML = `<form method="dialog"><div class="po-ic" aria-hidden="true">🔔</div><h2 style="margin:0;font-size:22px">לעדכן אותך כשהחשבון יאושר?</h2>
+    <p style="margin:0;font-size:16px;line-height:1.45">נשלח התראה לטלפון ברגע שהצוות מאשר את החשבון, וגם כשיש פנייה חדשה או לחיצת יד. אפשר לכבות בכל רגע באזור האישי.</p>
+    ${st === 'ios-install' ? `<p class="jn-tip" style="margin:0">באייפון, התראות עובדות רק כשהאתר מותקן: לוחצים על כפתור השיתוף <b>⬆</b> ואז "הוספה למסך הבית", ופותחים את SetMatch מהמסך.</p>` : ''}
+    <p class="err" id="po-e"></p>
+    <div class="row" style="margin:0">${st === 'ios-install' ? '<button class="btn btn-gold" value="x">הבנתי</button>' : '<button class="btn btn-gold" type="button" id="po-y">כן, תעדכנו אותי</button><button class="btn btn-line" value="x">לא עכשיו</button>'}</div></form>`;
+  document.body.append(d);
+  d.addEventListener('close', () => { try { localStorage.setItem('sm_push_offer', String(Date.now())); } catch (_) {} d.remove(); then && then(); });
+  d.querySelector('#po-y')?.addEventListener('click', async () => {
+    const r = await enablePush();
+    if (r === 'on') { d.close(); toast('מעולה! נעדכן אותך בטלפון.'); }
+    else d.querySelector('#po-e').textContent = r === 'denied' ? 'ההתראות חסומות בהגדרות הדפדפן. אפשר לאפשר אותן שם ולנסות שוב.' : 'לא הצלחנו להפעיל התראות במכשיר הזה.';
+  });
+  d.showModal();
+}
 // skeleton instead of "טוען..."
 const SKEL = '<div class="skel" role="status" aria-label="טוען"><i></i><i></i><i></i></div>';
 
@@ -560,7 +607,6 @@ async function paintCardReviews(root, owner, own) {
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 let _installEvt = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); _installEvt = e; });
-const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const isPhone = () => matchMedia('(max-width: 820px)').matches && matchMedia('(pointer: coarse)').matches;
 function lsGet(k) { try { return localStorage.getItem(k); } catch { return null; } }

@@ -264,6 +264,7 @@
       P = { ...P, ...row, verification_uploaded: true };
       sessionStorage.setItem('sm_docs_' + M.uid, '1');
       M = await me(true); agencyUI = null; go(2);
+      setTimeout(() => offerPush(), 600);
     });
     if (sessionStorage.getItem('sm_docs_' + M.uid)) P.verification_uploaded = true;
   }

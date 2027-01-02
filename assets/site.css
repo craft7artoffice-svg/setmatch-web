@@ -636,3 +636,5 @@ mark.sus{background:rgba(218,165,32,.35);color:inherit;border-radius:3px;padding
 .fix-msg{margin:10px 0;padding:12px 14px;border-radius:12px;background:var(--gold-12);border-inline-start:4px solid var(--gold);white-space:pre-line;font-size:16px;line-height:1.45}
 .fix-msg small{display:block;color:#6b6a6a;font-size:13px;margin-top:4px}
 .fix-ups{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:10px}
+.push-offer .po-ic{font-size:40px;line-height:1}
+@media (prefers-reduced-motion:no-preference){.push-offer[open]{animation:sm-zoom .3s ease}}
