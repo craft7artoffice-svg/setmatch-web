@@ -1,0 +1,4 @@
+-- Licenses are the last 10%: everything else scales to 90%, any approved (not expired) license adds 10%.
+-- A member without licenses reaches 90% and is never blocked: thresholds are capped at 90%.
+-- Applied via the Supabase tool as migration "completion_licenses_last10" (functions card_completion,
+-- set_card_completion, sync_completion_from_private, sync_completion_from_licenses + trigger, recompute, check min_pct <= 90).
