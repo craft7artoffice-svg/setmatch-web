@@ -422,8 +422,12 @@
         <aside class="jn-side"><div class="jn-pc" id="pcard"></div><div class="jn-meter" id="pmeter"></div><p class="jn-note" style="text-align:center">כך ייראה הכרטיס במאגר · מתעדכן תוך כדי מילוי</p></aside></div>`;
       if (c.k === 'lic') LED = licenseEditor($('#licbox'), R, M.uid, MYLIC, { sel: LED ? LED.sel() : undefined });
       capture(); paintCard();
-      $('#chbody').addEventListener('change', () => { const had = chapters().length; capture(); paintCard(); if (c.k === 'roles' && chapters().length !== had) { paint(); } });
-      $('#chbody').addEventListener('input', () => { capture(); paintCard(); });
+      const recheck = () => { if ($('#e')?.textContent) check(true); };
+      // the chapter list depends on the chosen roles: repaint when it changes, so "next" always leads to the right chapter
+      const shown = CH.length;
+      const onEdit = () => { capture(); paintCard(); if (c.k === 'roles' && chapters().length !== shown) { paint(); return; } recheck(); };
+      $('#chbody').addEventListener('change', onEdit);
+      $('#chbody').addEventListener('input', onEdit);
       $$('[data-ch]').forEach(x => x.onclick = () => { capture(); const i = +x.dataset.ch; if (i > st.ch && !check(true)) return; st.ch = i; paint(); scrollTo({ top: 0 }); });
       $('#b').onclick = () => { capture(); if (st.ch) { st.ch--; paint(); scrollTo({ top: 0 }); } else go(1); };
       $('#back1')?.addEventListener('click', e => { e.preventDefault(); go(1); });
@@ -447,7 +451,8 @@
       if (c.k === 'basics' && !st.region) msg = 'צריך לבחור אזור עבודה.';
       const miss = (c.attrs || []).filter(d => st.vals[d.id] == null || (d.kind === 'טווח' && !(st.vals[d.id][0] && st.vals[d.id][1]))).map(d => d.name_he);
       if (!msg && miss.length) msg = 'חסר: ' + miss.join(', ');
-      if (msg && E) { E.textContent = msg; if (!quiet) E.scrollIntoView({ block: 'center' }); }
+      if (E) E.textContent = msg;
+      if (msg && E && !quiet) E.scrollIntoView({ block: 'center' });
       return !msg;
     }
     async function saveAll() {
