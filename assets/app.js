@@ -91,6 +91,8 @@ function errText(e) {
 // ---- motion helpers (all turn off when the device asks for reduced motion) ----
 const SM_CALM = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 document.documentElement.classList.add('first');
+{ const setH = () => document.documentElement.style.setProperty('--hdr', (document.querySelector('.hdr')?.offsetHeight || 64) + 'px');
+  addEventListener('DOMContentLoaded', setH); addEventListener('resize', setH); }
 setTimeout(() => document.documentElement.classList.remove('first'), 1400);
 function countUp(el, to, from = 0, ms = 700, fmt = n => n.toLocaleString('he-IL'), suffix = '') {
   if (!el) return;

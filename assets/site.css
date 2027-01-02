@@ -606,9 +606,10 @@ mark.sus{background:rgba(218,165,32,.35);color:inherit;border-radius:3px;padding
 }
 @media (max-width:900px){
   .jn-bar button{cursor:pointer;padding:0 14px}
-  .jn-bar button span:last-child:not(:empty)::after{content:' ▾'}
+  #jnbar button span:last-child:not(:empty)::after{content:' ▾'}
   .jn-s2 .jn-side{display:none}
   .jn-ch-f,.jn-foot{position:sticky;bottom:0;z-index:3;background:var(--white);margin-inline:-14px;padding:10px 14px;box-shadow:0 -6px 14px rgb(47 46 46/.08)}
 }
 .jn-bardlg .jn-pc-img{height:70px}
 @media (prefers-reduced-motion:reduce){.jn-bar b{transition:none}}
+#mebar button{cursor:pointer}

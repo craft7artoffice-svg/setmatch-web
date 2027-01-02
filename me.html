@@ -13,9 +13,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="/assets/site.css?v=c78823e1">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.47.10/dist/umd/supabase.min.js"></script>
-<script src="/assets/app.js"></script>
+<script src="/assets/app.js?v=c78823e1"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -118,6 +118,12 @@
       const locked = Object.entries(thr).filter(([, p]) => pct < p);
       const title = pct >= top ? '🎉 הכרטיס פתוח' : pct >= top - 10 ? 'כמעט שם!' : 'עוד קצת וזה שלך';
       const miles = [[25, 'נרשמת'], [50, 'חצי דרך'], [top, 'הכרטיס נפתח']];
+      { let B = $('#mebar');
+        if (!B) { document.querySelector('.page-hero').insertAdjacentHTML('afterend', '<div class="jn-bar away" id="mebar"><button type="button" aria-label="לכרטיס שלך"><span id="mbS"></span><span id="mbP"></span></button><i aria-hidden="true"><b id="mbF"></b></i></div>'); B = $('#mebar');
+          B.querySelector('button').onclick = () => $('#complete').scrollIntoView({ behavior: SM_CALM() ? 'auto' : 'smooth', block: 'start' }); }
+        $('#mbS').textContent = `הכרטיס מלא ${pct}%`;
+        $('#mbP').textContent = pct >= top ? 'כל הפעולות פתוחות ✓' : `עוד ${top - pct}% לפתיחת כל הפעולות`;
+        $('#mbF').style.width = pct + '%'; }
       $('#complete').innerHTML = `<div class="panel cc">
         <div class="cc-h"><div><h2>${title}</h2><p class="sub">${pct >= top ? 'כל הפעולות פתוחות. כל פרט נוסף עדיין משפר את ההתאמות.' : 'כל חלק כאן לוקח פחות מדקה. תשובה כמו "אין" נחשבת כמו כל תשובה.'}</p></div>
           <div class="cc-meter"><div class="jn-m-h"><span>הכרטיס מלא</span><span>${pct}%</span></div><div class="jn-m"><b style="width:${pct}%"></b><s style="inset-inline-start:${top}%"></s></div></div></div>
@@ -298,6 +304,6 @@
     </nav>
   </div>
 </footer>
-<script src="/assets/site.js"></script>
+<script src="/assets/site.js?v=c78823e1"></script>
 </body>
 </html>
