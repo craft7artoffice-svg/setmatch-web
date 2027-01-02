@@ -88,17 +88,20 @@
 .stat span{font-size:15px}
 .sample{font-size:13px;color:#6b6a6a;margin-top:10px}
 .cats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
-.cat{background:var(--t);border:2px solid var(--c);border-radius:var(--r);box-shadow:0 4px 14px rgb(47 46 46/.10);padding:24px 28px}
+.cat{background:var(--t);border:2px solid var(--c);border-radius:28px;box-shadow:0 4px 14px rgb(47 46 46/.10);padding:32px 34px}
+.cat .big{display:inline-flex;align-items:center;background:var(--c);color:var(--dark);font-weight:800;font-size:30px;line-height:1;padding:16px 30px;border-radius:999px;margin:0}
+.cat .roles{font-size:19px;line-height:1.9;margin-top:22px}
+.cat .roles i{font-style:normal;color:var(--c);font-weight:800;margin:0 6px}
 .tag{display:inline-block;background:var(--c);color:var(--dark);font-weight:700;font-size:13px;padding:3px 14px;border-radius:999px}
-.cat h3{font-size:26px;font-weight:800;margin:12px 0 6px;line-height:1.2}
-.cat p{font-size:15px}
 @media(max-width:820px){
   .stats{padding-block:32px}
   .grid4{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
   .stat b{font-size:32px}
   .stat span{font-size:14px}
   .cats{grid-template-columns:1fr;gap:12px}
-  .cat h3{font-size:22px}
+  .cat{padding:24px 22px}
+  .cat .big{font-size:26px;padding:14px 24px}
+  .cat .roles{font-size:17px;margin-top:16px}
 }
 </style>
 <section class="stats" aria-label="המאגר במספרים">
@@ -106,14 +109,12 @@
     <div class="grid4" id="statGrid"></div>
         <div class="cats">
       <article class="cat" style="--c:var(--gold);--t:var(--gold-12)">
-        <span class="tag">טאלנטים</span>
-        <h3>מול המצלמה ועל הבמה</h3>
-        <p>דוגמנות · משחק · יוצרי UGC · שירה · ריקוד · קריינות</p>
+        <h3 class="big">טאלנטים</h3>
+        <p class="roles">משחק <i aria-hidden="true">|</i> דוגמנות <i aria-hidden="true">|</i> יוצרי תוכן UGC <i aria-hidden="true">|</i> ניצבות <i aria-hidden="true">|</i> שירה <i aria-hidden="true">|</i> מוזיקה <i aria-hidden="true">|</i> ריקוד <i aria-hidden="true">|</i> קריינות ודיבוב <i aria-hidden="true">|</i> הנחיה</p>
       </article>
       <article class="cat" style="--c:var(--teal);--t:var(--teal-12)">
-        <span class="tag">בעלי מקצוע</span>
-        <h3>מאחורי המצלמה</h3>
-        <p>צילום · עריכה · איפור · שיער · סטיילינג · הפקה</p>
+        <h3 class="big">בעלי מקצוע</h3>
+        <p class="roles">צילום <i aria-hidden="true">|</i> עריכה <i aria-hidden="true">|</i> סאונד <i aria-hidden="true">|</i> תאורה <i aria-hidden="true">|</i> איפור <i aria-hidden="true">|</i> שיער <i aria-hidden="true">|</i> סטיילינג <i aria-hidden="true">|</i> הפקה <i aria-hidden="true">|</i> ליהוק <i aria-hidden="true">|</i> בימוי</p>
       </article>
     </div>
   </div>
