@@ -38,7 +38,7 @@
     $('#jbS').textContent = `שלב ${cur} מתוך ${n} · ${step === 2 && BAR.ch ? BAR.ch : lab[cur - 1]}`;
     const showPct = step === 2 && !isAgency() && BAR.pct != null;
     $('#jbP').textContent = showPct ? `הכרטיס מלא ${BAR.pct}%` : '';
-    $('#jbF').style.width = (showPct ? BAR.pct : Math.round((cur - 0.5) / n * 100)) + '%';
+    barSet(B, showPct ? BAR.pct : (cur - 0.5) / n * 100, showPct);
   }
   function openBar() {
     if (step !== 2 || isAgency() || !$('#pcard')) return;

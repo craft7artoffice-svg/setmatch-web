@@ -130,6 +130,32 @@ document.addEventListener('change', e => {
   const el = t.matches('.chip input') ? t.nextElementSibling : t.closest('.jn-opt');
   if (el) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
 });
+// progress bar under the header: dark bar, teal→gold fill from right to left, a win at 60/70/80/90%
+const SM_MILES = [[60, 'כל הכבוד! 60%'], [70, '70%! ממשיכים ככה'], [80, '80%! הכרטיס נפתח'], [90, '90%! כמעט מושלם']];
+function barSet(B, v, miles = true) {
+  if (!B) return;
+  const t = B.querySelector(':scope > i'); if (!t) return;
+  if (miles && !t.dataset.ticks) { t.dataset.ticks = 1; SM_MILES.forEach(([m]) => t.insertAdjacentHTML('beforeend', `<u style="--p:${m}%"></u>`)); }
+  if (!miles) t.querySelectorAll('u').forEach(u => u.remove()), delete t.dataset.ticks;
+  v = Math.max(0, Math.min(100, Math.round(v)));
+  const prev = B.dataset.v != null && B.dataset.v !== '' ? +B.dataset.v : null;
+  t.querySelector('b').style.width = (100 - v) + '%';
+  B.dataset.v = v;
+  if (!miles || prev == null || v <= prev) return;
+  SM_MILES.filter(([m]) => prev < m && v >= m).slice(-1).forEach(([m, txt]) => barWin(B, m, txt));
+}
+function barWin(B, m, txt) {
+  B.classList.remove('win'); void B.offsetWidth; B.classList.add('win');
+  const w = document.createElement('div'); w.className = 'sm-win'; w.style.setProperty('--p', m + '%'); w.textContent = '🎉 ' + txt; w.setAttribute('role', 'status');
+  B.append(w);
+  if (!SM_CALM()) {
+    const burst = document.createElement('div'); burst.className = 'sm-burst'; burst.style.setProperty('--p', m + '%');
+    burst.innerHTML = Array.from({ length: 14 }, (_, i) => { const a = (i / 14) * Math.PI * 2, r = 26 + Math.random() * 22;
+      return `<span style="--dx:${Math.round(Math.cos(a) * r)}px;--dy:${Math.round(Math.sin(a) * r)}px;--c:${i % 2 ? 'var(--gold)' : 'var(--teal)'}"></span>`; }).join('');
+    B.append(burst); setTimeout(() => burst.remove(), 1000);
+  }
+  setTimeout(() => w.remove(), 2200);
+}
 // skeleton instead of "טוען..."
 const SKEL = '<div class="skel" role="status" aria-label="טוען"><i></i><i></i><i></i></div>';
 
