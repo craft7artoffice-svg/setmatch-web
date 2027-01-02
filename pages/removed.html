@@ -32,7 +32,7 @@
         view.innerHTML = reason + `<section class="jn-minor"><strong>✓ הבקשה נשלחה ב-${fmt(E.appeal_at)}</strong><span>הצוות יקרא אותה ויחליט. עד אז החשבון נשאר מוסר.</span></section>`;
       } else if (E.allow_appeal) {
         head('החשבון הוסר', 'החשבון שלך הוסר מהאתר', 'אפשר לקרוא את הסיבה ולבקש שנבדוק שוב.', 'var(--dark)', 'agency');
-        view.innerHTML = reason + `<form class="jn-card" id="f" style="border:2px solid var(--gold)" novalidate>
+        view.innerHTML = reason + `<form class="jn-card" id="f" style="border:2px solid var(--dark)" novalidate>
           <h2 style="margin-bottom:6px">בקשה להחזיר את החשבון</h2>
           <p class="jn-note" style="margin:0 0 14px">אפשר להסביר מה קרה, למה כדאי להחזיר אותך ומה ישתנה. הצוות יכול להחזיר את החשבון במלואו, להחזיר אותו עם הגבלות, או להשאיר את ההסרה.</p>
           <div class="fld"><label for="ap" style="font-weight:700">ההסבר שלך</label><textarea id="ap" rows="6" maxlength="1000" style="border:1px solid var(--gray);border-radius:12px;padding:14px;font-size:16px;font-family:inherit;resize:vertical"></textarea><small class="hint">עד 1,000 תווים. בלי טלפון, מייל או קישורים.</small></div>
@@ -57,7 +57,7 @@
     if (E.no_contact || E.probation) {
       head('חזרה עם הגבלות', 'ברוכ/ה השב/ה', 'החשבון חזר לפעילות, עם כמה הגבלות לתקופה מוגבלת.', 'var(--gold)', 'talent');
       let i = 0; const item = (t, d) => `<div style="display:flex;gap:12px;align-items:flex-start;padding:16px;border-radius:14px;background:var(--gold-12)"><strong style="flex:none">${++i}</strong><span><strong>${t}</strong> ${d}</span></div>`;
-      view.innerHTML = `<section class="jn-card" style="border:2px solid var(--gold);display:flex;flex-direction:column;gap:14px">
+      view.innerHTML = `<section class="jn-card" style="border:2px solid var(--dark);display:flex;flex-direction:column;gap:14px">
         <h2 style="margin:0">ההגבלות שחלות עליך עד ${fmt(E.until)}</h2>
         ${E.no_contact ? item('בלי שליחת פניות.', 'הכרטיס מופיע במאגר ואפשר להגיש מועמדות למשרות, אבל לא לפנות לכרטיסים אחרים.') : ''}
         ${E.probation ? item('תקופת ניסיון תחת מעקב.', 'כל מועמדות ושינוי בכרטיס עוברים אישור של הצוות לפני שהם יוצאים.') : ''}

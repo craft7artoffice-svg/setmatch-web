@@ -801,3 +801,13 @@ dialog.rpt{border-top:0}
 .sv-big{background:transparent;color:inherit;border-color:currentColor}
 .sv-big.on{background:var(--gold);color:var(--dark);border-color:var(--gold)}
 @media(max-width:520px){.pcard .bd{padding:22px 10px 10px}.pcard h3{font-size:16px}.pcard p{font-size:12px}.sv:not(.sv-big){top:8px;inset-inline-end:8px;inset-inline-start:auto}.pcard .today{top:8px;inset-inline-start:8px;font-size:11px;padding:3px 8px}}
+/* selected states: dark, not a gold frame */
+.jn-person[data-c=gold]{border-color:var(--gray-30)}
+.jn-opt[data-c=gold].on,.jn-opt[data-c=teal].on,.jn-opt[data-c=dark].on{border:2px solid var(--dark)}
+.jn-opt b i{display:none}
+.jn-chbody .chip input:checked+span,.jn-chbody .chip[data-g=pro] input:checked+span{background:var(--dark);color:var(--white);border:2px solid var(--dark)}
+.jn-chbody .jn-both .chip[data-g=talent] span,.jn-chbody .jn-both .chip[data-g=pro] span{border-color:var(--gray)}
+.fix-box{border-color:var(--dark)!important}
+.ac-keep{background:var(--gray-15);border-color:var(--gray-30)}
+.gl-t.main{box-shadow:0 0 0 3px var(--dark)}
+.gl-add{border-color:var(--gray)}

@@ -277,7 +277,7 @@
     const masked = `<b dir="ltr">${esc(h.email || '')}</b>`;
     const relog = async () => { await sb.auth.signOut(); location.href = '/login'; };
     const ask = () => {
-      view.innerHTML = `<section class="jn-card" style="border:2px solid var(--gold)"><h2>כבר יש חשבון עם תעודת הזהות הזו</h2>
+      view.innerHTML = `<section class="jn-card" style="border:2px solid var(--dark)"><h2>כבר יש חשבון עם תעודת הזהות הזו</h2>
         <p style="margin:0">החשבון רשום למייל ${masked}. כל ההיסטוריה שלך שם: הכרטיס, הביקורות והעבודות. מה עושים?</p>
         ${h.open ? '<p class="hs-note">כבר יש בקשה פתוחה להחלפת המייל של החשבון הזה. הצוות יטפל בה בקרוב.</p>' : `<div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">
           <button class="jn-opt" type="button" id="ec-upd" style="text-align:start"><b>לעדכן את החשבון למייל החדש</b><small style="display:block">זה המייל שאני משתמש/ת בו היום</small></button>
@@ -332,7 +332,7 @@
         <div class="row"><button class="btn btn-line" type="button" id="ec-out">כניסה עם המייל הקודם</button></div></section>`;
     } else if (r.status === 'more_info') {
       $('#title').textContent = 'צריך עוד מסמך'; $('#lead').textContent = '';
-      view.innerHTML = `<section class="jn-card" style="border:2px solid var(--gold)"><h2>הצוות ביקש עוד מסמך</h2><p style="margin:0">${esc(r.note || '')}</p>
+      view.innerHTML = `<section class="jn-card" style="border:2px solid var(--dark)"><h2>הצוות ביקש עוד מסמך</h2><p style="margin:0">${esc(r.note || '')}</p>
         <div class="jn-grid" style="grid-template-columns:1fr 1fr;margin-top:10px"><label class="jn-up"><input type="file" id="mi1" accept="image/*" hidden><b>צילום תעודת זהות</b><small>בחירת קובץ</small></label><label class="jn-up"><input type="file" id="mi2" accept="image/*" hidden><b>סלפי עם התעודה</b><small>בחירת קובץ</small></label></div>
         <p class="err" id="mie" role="alert"></p><button class="btn btn-gold hs-big" type="button" id="mis">שליחה שוב</button></section>`;
       $$('#mi1,#mi2').forEach(i => i.addEventListener('change', e => { if (e.target.files[0]) e.target.nextElementSibling.nextElementSibling.textContent = 'נבחר: ' + e.target.files[0].name; }));
