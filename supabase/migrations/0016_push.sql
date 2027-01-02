@@ -221,3 +221,7 @@ returns text language sql stable security definer set search_path = ''
 as $$ select decrypted_secret from vault.decrypted_secrets where name = 'vapid_private_key' $$;
 revoke execute on function public.push_vapid_key() from public, anon, authenticated;
 grant execute on function public.push_vapid_key() to service_role;
+
+-- header bell: what is waiting for the member (applied via execute_sql as my_pending())
+-- items: missing document (/me#fix), requests awaiting my answer (/me#inboxp), handshakes awaiting my confirmation (/me#hsp),
+-- my accepted requests without a handshake yet, last 14 days (/me#sent)

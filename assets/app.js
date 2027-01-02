@@ -217,6 +217,30 @@ async function offerPush(then, key = 'sm_push_offer') {
   });
   d.showModal();
 }
+// ---- bell: what is waiting for the member ----
+async function paintBell() {
+  const wrap = document.querySelector('.hdr .wrap'); if (!wrap) return;
+  let w = wrap.querySelector('.bellw');
+  if (!w) {
+    w = document.createElement('div'); w.className = 'bellw';
+    w.innerHTML = `<button type="button" class="bell" aria-haspopup="true" aria-expanded="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span class="cnt" hidden></span></button><div class="bellp" hidden></div>`;
+    wrap.insertBefore(w, wrap.querySelector('#burger'));
+    const b = w.querySelector('.bell'), p = w.querySelector('.bellp');
+    b.onclick = e => { e.stopPropagation(); p.hidden = !p.hidden; b.setAttribute('aria-expanded', String(!p.hidden)); };
+    document.addEventListener('click', e => { if (!w.contains(e.target)) { p.hidden = true; b.setAttribute('aria-expanded', 'false'); } });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) paintBell(); });
+  }
+  const { data } = await sb.rpc('my_pending');
+  const list = data || [], total = list.reduce((t, x) => t + (x.n || 0), 0);
+  const c = w.querySelector('.cnt'), b = w.querySelector('.bell');
+  const was = +(c.textContent || 0);
+  c.hidden = !total; c.textContent = total > 9 ? '9+' : String(total);
+  if (total > was && !SM_CALM()) { b.classList.remove('ring'); void b.offsetWidth; b.classList.add('ring'); }
+  b.setAttribute('aria-label', total ? `${total} דברים מחכים לך` : 'אין עדכונים חדשים');
+  w.querySelector('.bellp').innerHTML = list.length
+    ? list.map(x => `<a href="${x.u}"><b>${x.n}</b><span>${esc(x.t)}</span></a>`).join('')
+    : '<p>אין עדכונים חדשים. נעדכן כאן כשמשהו יחכה לך.</p>';
+}
 // skeleton instead of "טוען..."
 const SKEL = '<div class="skel" role="status" aria-label="טוען"><i></i><i></i><i></i></div>';
 
@@ -263,6 +287,7 @@ async function paintHeader() {
       '<a class="btn btn-gold" href="/me">האזור שלי</a><button class="btn btn-line" id="logout" type="button">יציאה</button>';
   });
   $('#logout')?.addEventListener('click', async () => { await sb.auth.signOut(); location.href = '/'; });
+  paintBell();
   if (m.enf?.level === 'removed' && !m.admin) {
     const bar = document.createElement('div');
     bar.className = 'pendingbar';
@@ -646,6 +671,11 @@ function installBox(onClose) {
 function openInstall() {
   if (isStandalone()) return toast('SetMatch כבר במסך הבית.');
   if (!_installEvt && !isIOS()) return toast('בתפריט הדפדפן (⋮) בוחרים "הוספה למסך הבית" או "התקנת אפליקציה".');
+  if (_installEvt) {   // Android / desktop Chrome and Edge: one tap opens the browser's own install prompt
+    const ev = _installEvt; _installEvt = null;
+    ev.prompt(); ev.userChoice.then(r => { if (r && r.outcome === 'accepted') { lsSet('sm_installed', '1'); $$('.nav-inst').forEach(x => x.remove()); } }).catch(() => {});
+    return;
+  }
   document.querySelector('.inst')?.remove(); installBox();
 }
 window.addEventListener('appinstalled', () => lsSet('sm_installed', '1'));
