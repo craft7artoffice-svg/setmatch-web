@@ -47,12 +47,13 @@ dialog::backdrop{background:rgb(47 46 46/.6)}
         <div id="lics"></div>
         <dl class="attrs">${rows.map(([k, v]) => `<div><dt>${esc(defs[k].name_he)}</dt><dd>${esc(fmtAttr(defs[k], v))}</dd></div>`).join('')}</dl>
         <div class="row">${own ? '<a class="btn btn-gold" href="/me">עריכת הכרטיס שלי</a>' :
-          `<button class="btn btn-gold" id="req" type="button">פנייה דרך SetMatch</button><button class="btn btn-line btn-sm" id="rep" type="button">דיווח או חסימה</button>`}</div>
+          `<button class="btn btn-gold" id="req" type="button">פנייה דרך SetMatch</button><button type="button" class="sv sv-big" data-save="${c.id}" data-name="${esc(c.first_name)}"><span aria-hidden="true">☆</span><b>שמירה לרשימה</b></button><button class="btn btn-line btn-sm" id="rep" type="button">דיווח או חסימה</button>`}</div>
         ${!own && M.acc?.verification !== 'approved' ? '<p class="hint" style="margin-top:8px">פנייה אפשרית אחרי שהחשבון שלך אושר.</p>' : ''}
         <p class="hint" id="lockmsg" style="margin-top:8px" hidden></p>
         ${c.is_minor && !own ? '<p class="hint" style="margin-top:8px">פנייה לקטינ/ה נבדקת אצלנו ומגיעה להורה.</p>' : ''}
       </div></div>
       <div class="gal" id="gal"></div><div id="rvs"></div>`;
+    if (!own) { await loadSaved().catch(() => {}); if (SAVED.ids) { paintSaveBtns(V); bindSaveBtns(V); } }
     const { data: lics } = await sb.rpc('card_licenses', { p_owner: c.owner });
     if ((lics || []).length) $('#lics').innerHTML = `<div class="chips" style="margin-top:12px" aria-label="רישיונות מאומתים">${lics.map(l => `<span class="tag" style="--c:var(--teal-12)">✓ ${esc(l.name_he)}</span>`).join('')}</div><p class="lic-note"><strong>✓ רישיונות שנבדקו מול מסמך ובתוקף.</strong> הבדיקה שלנו היא בדיקה של המסמך שהועלה בלבד, ואינה מחליפה את הבדיקה שלכם. האחריות לנכונות הפרטים היא של בעל/ת הכרטיס. לפני עבודה שדורשת רישיון, מומלץ לבקש לראות את הרישיון הפיזי בתוקף.</p>`;
     let canContact = true;

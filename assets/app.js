@@ -11,6 +11,8 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 // Hebrew messages for database errors (the database never reveals which word triggered a block)
 const ERR = {
   TEXT_HAS_CONTACT_DETAILS: 'אי אפשר לשתף פרטי קשר או רשתות חברתיות (טלפון, מייל, קישור, שם משתמש או שם של רשת). כל הפניות עוברות דרך SetMatch על מנת ליצור סביבת עבודה בטוחה שתגן עלייך.',
+  SAVED_LISTS_LIMIT: 'אפשר עד 50 רשימות. אפשר למחוק רשימה ישנה ולפתוח חדשה.',
+  SAVED_ITEMS_LIMIT: 'ברשימה אחת אפשר לשמור עד 200 כרטיסים.',
   TEXT_BLOCKED: 'הטקסט לא נשמר כי הוא לא עומד בכללי האתר.',
   INVALID_ID_NUMBER: 'מספר תעודת הזהות לא תקין. כדאי לבדוק שוב את הספרות.',
   INVALID_GUARDIAN_ID: 'מספר תעודת הזהות של ההורה לא תקין.',
@@ -316,6 +318,7 @@ async function paintHeader() {
   });
   $('#logout')?.addEventListener('click', async () => { await sb.auth.signOut(); location.href = '/'; });
   paintBell();
+  $$('#nav').forEach(n => { if (!n.querySelector('a[href="/saved"]')) n.querySelector('a[href="/directory"]')?.insertAdjacentHTML('afterend', '<a href="/saved">השמורים</a>'); });
   if (m.enf?.level === 'removed' && !m.admin) {
     const bar = document.createElement('div');
     bar.className = 'pendingbar';
@@ -718,3 +721,74 @@ window.addEventListener('appinstalled', () => lsSet('sm_installed', '1'));
   if (!m || m.acc?.verification !== 'approved' || m.enf?.closure || m.enf?.level === 'removed') return;
   setTimeout(() => { if (!document.querySelector('dialog[open]') && (_installEvt || isIOS())) installBox(); }, 2500);
 })();
+
+
+// saved lists (private to the member): save a card into one or more lists, per production
+const SAVED = { ids: null, lists: null };
+async function loadSaved(force) {
+  if (SAVED.lists && !force) return SAVED;
+  const { data } = await sb.from('saved_lists').select('id,name,updated_at,saved_items(card_id)').order('updated_at', { ascending: false });
+  SAVED.lists = (data || []).map(l => ({ id: l.id, name: l.name, cards: (l.saved_items || []).map(i => i.card_id) }));
+  SAVED.ids = new Set(SAVED.lists.flatMap(l => l.cards));
+  return SAVED;
+}
+const saveBtn = (id, label) => `<button type="button" class="sv${SAVED.ids && SAVED.ids.has(id) ? ' on' : ''}" data-save="${id}" data-name="${esc(label || '')}" aria-pressed="${!!(SAVED.ids && SAVED.ids.has(id))}" aria-label="שמירה לרשימה: ${esc(label || '')}" title="שמירה לרשימה"><span aria-hidden="true">${SAVED.ids && SAVED.ids.has(id) ? '★' : '☆'}</span></button>`;
+function paintSaveBtns(root = document) {
+  root.querySelectorAll('[data-save]').forEach(b => {
+    const on = SAVED.ids.has(b.dataset.save);
+    b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
+    const ic = b.querySelector('span'); if (ic) ic.textContent = on ? '★' : '☆';
+    const t = b.querySelector('b'); if (t) t.textContent = on ? 'שמור ברשימה' : 'שמירה לרשימה';
+  });
+}
+function bindSaveBtns(root = document, after) {
+  root.addEventListener('click', e => {
+    const b = e.target.closest('[data-save]'); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    openSave(b.dataset.save, b.dataset.name, () => { paintSaveBtns(); after && after(); });
+  });
+}
+async function openSave(cardId, label, onChange) {
+  await loadSaved();
+  document.getElementById('dlg-save')?.remove();
+  const d = document.createElement('dialog');
+  d.id = 'dlg-save'; d.className = 'rpt svd'; d.setAttribute('aria-labelledby', 'sv-t');
+  const paint = () => {
+    const L = SAVED.lists;
+    d.querySelector('#sv-l').innerHTML = L.length ? L.map(l => `<label class="sv-row"><input type="checkbox" data-l="${l.id}"${l.cards.includes(cardId) ? ' checked' : ''}><span>${esc(l.name)}</span><small>${l.cards.length}</small></label>`).join('')
+      : '<p class="hint" style="margin:0">עוד אין לך רשימות. אפשר לפתוח רשימה ראשונה כאן למטה.</p>';
+  };
+  d.innerHTML = `<form method="dialog" novalidate>
+    <div class="rpt-h"><h2 id="sv-t">שמירה לרשימה</h2><span class="rpt-ctx">${esc(label || '')}</span></div>
+    <p class="rpt-sub">הרשימות פרטיות לך בלבד. המועמד/ת לא יודע/ת ששמרת.</p>
+    <div id="sv-l" class="sv-list"></div>
+    <div class="sv-new"><label for="sv-n" class="sr">שם לרשימה חדשה</label><input id="sv-n" maxlength="60" placeholder="רשימה חדשה, למשל: פרסומת קפה, מרץ"><button class="btn btn-line btn-sm" type="button" id="sv-a">+ פתיחה ושמירה</button></div>
+    <p class="err" id="sv-e" role="alert"></p>
+    <div class="row"><button class="btn btn-gold" type="button" id="sv-x">סיום</button><a class="btn btn-line btn-sm" href="/saved">לכל הרשימות</a></div>
+  </form>`;
+  document.body.appendChild(d); paint(); d.showModal();
+  const E = d.querySelector('#sv-e');
+  d.querySelector('#sv-l').addEventListener('change', async e => {
+    const i = e.target; if (!i.dataset.l) return;
+    const l = SAVED.lists.find(x => x.id === i.dataset.l); E.textContent = ''; i.disabled = true;
+    const q = i.checked ? sb.from('saved_items').insert({ list_id: l.id, card_id: cardId }) : sb.from('saved_items').delete().eq('list_id', l.id).eq('card_id', cardId);
+    const { error } = await q; i.disabled = false;
+    if (error) { i.checked = !i.checked; return (E.textContent = errText(error)); }
+    l.cards = i.checked ? [...l.cards, cardId] : l.cards.filter(c => c !== cardId);
+    SAVED.ids = new Set(SAVED.lists.flatMap(x => x.cards)); paint(); onChange && onChange();
+  });
+  const add = async () => {
+    const n = d.querySelector('#sv-n'), name = n.value.trim(); E.textContent = '';
+    if (!name) { n.focus(); return (E.textContent = 'כתבו שם לרשימה.'); }
+    const { data, error } = await sb.from('saved_lists').insert({ name }).select('id,name').single();
+    if (error) return (E.textContent = errText(error));
+    const { error: e2 } = await sb.from('saved_items').insert({ list_id: data.id, card_id: cardId });
+    SAVED.lists.unshift({ id: data.id, name: data.name, cards: e2 ? [] : [cardId] });
+    SAVED.ids = new Set(SAVED.lists.flatMap(x => x.cards)); n.value = ''; paint(); onChange && onChange();
+    if (e2) E.textContent = errText(e2);
+  };
+  d.querySelector('#sv-a').onclick = add;
+  d.querySelector('#sv-n').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); add(); } });
+  d.querySelector('#sv-x').onclick = () => d.close();
+  if (!SAVED.lists.length) setTimeout(() => d.querySelector('#sv-n').focus(), 50);
+}

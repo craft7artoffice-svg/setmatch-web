@@ -680,3 +680,30 @@ html.pw-open{overflow:hidden}
 .fix-msg small{color:var(--white);opacity:.9;font-weight:400}
 /* accessible text on gold: dark gray (contrast about 7:1) */
 .bell .cnt,.bellp a b,.fix-msg,.fix-msg small,.nav-inst{color:var(--dark)}
+
+/* directory cards (shared by the directory and saved lists) */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
+.pcard{display:flex;flex-direction:column;border:2px solid var(--c);border-radius:var(--r);overflow:hidden;text-decoration:none;background:var(--white);box-shadow:0 4px 14px rgb(47 46 46/.08)}
+.pcard:hover{transform:translateY(-2px)}
+.pcard .ph{aspect-ratio:4/5;background:var(--gray-15);display:grid;place-items:center;color:#8a8989;font-size:40px;font-weight:800}
+.pcard .ph img{width:100%;height:100%;object-fit:cover}
+.pcard .bd{padding:12px 14px}
+.pcard h3{font-size:18px;font-weight:800}
+.pcard p{font-size:14px;color:#5e5d5d}
+.pc-w{position:relative;display:flex;flex-direction:column}
+.pc-w>.pcard{flex:1}
+.sv{position:absolute;top:8px;inset-inline-start:8px;width:40px;height:40px;border-radius:50%;border:0;background:var(--white);color:var(--dark);font-size:22px;line-height:1;cursor:pointer;box-shadow:0 2px 8px rgb(47 46 46/.25);display:grid;place-items:center}
+.sv.on{background:var(--gold);color:var(--dark)}
+.sv:focus-visible{outline:3px solid var(--dark);outline-offset:2px}
+.sv-big{position:static;width:auto;height:auto;min-height:44px;border-radius:999px;padding:0 16px;gap:6px;display:inline-flex;align-items:center;font-size:15px;font-weight:700;border:1.5px solid var(--dark);box-shadow:none}
+.sv-big span{font-size:20px}
+.svd .sv-list{display:grid;gap:6px;max-height:300px;overflow:auto}
+.sv-row{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 12px;border:1px solid var(--gray-30);border-radius:12px;cursor:pointer}
+.sv-row:has(input:checked){border-color:var(--gold);box-shadow:inset 4px 0 0 var(--gold)}
+.sv-row input{width:20px;height:20px;accent-color:var(--gold)}
+.sv-row span{flex:1;font-weight:700}
+.sv-row small{color:#5e5d5d}
+.sv-new{display:flex;gap:8px}
+.sv-new input{flex:1;min-width:0;min-height:44px;border:1px solid var(--gray);border-radius:12px;padding:0 12px;font:inherit;font-size:16px}
+@media(max-width:520px){.sv-new{flex-direction:column}}
+@media(max-width:520px){.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pcard .bd{padding:8px 10px}.pcard h3{font-size:16px}.pcard p{font-size:13px}.sv{width:36px;height:36px;font-size:20px;top:6px;inset-inline-start:6px}}

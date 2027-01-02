@@ -1,0 +1,209 @@
+<title>השמורים שלי · SetMatch</title>
+<!-- noindex -->
+<style>
+.sl-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.sl-tab{min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--dark);background:var(--white);font:inherit;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.sl-tab small{font-weight:500;color:#5e5d5d}
+.sl-tab[aria-selected=true]{background:var(--gold);border-color:var(--gold);color:var(--dark)}
+.sl-tab[aria-selected=true] small{color:var(--dark)}
+.sl-tab.add{border-style:dashed}
+.sl-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.sl-head h2{margin:0}
+.sl-head .row{margin:0}
+.sl-new{display:flex;gap:8px;margin-top:10px}
+.sl-new input{flex:1;min-width:0;min-height:44px;border:1px solid var(--gray);border-radius:12px;padding:0 12px;font:inherit;font-size:16px}
+.sl-grid{margin-top:12px}
+.pick{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-top:1px solid var(--gray-30);font-weight:700;cursor:pointer;background:var(--white);border-radius:0 0 var(--r) var(--r);position:relative}
+.pick input{width:20px;height:20px;accent-color:var(--gold)}
+.pc-w.sel .pcard{box-shadow:0 0 0 3px var(--gold)}
+.pc-w.sel .pick{background:var(--gold);color:var(--dark)}
+.gone{border:2px dashed var(--gray);border-radius:var(--r);padding:14px;display:grid;gap:8px;align-content:center;text-align:center;min-height:200px}
+.cmpbar{position:sticky;bottom:0;z-index:20;background:var(--dark);color:var(--white);border-top:6px solid var(--gold);padding:10px 0;margin-top:16px}
+.cmpbar .wrap{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.cmpbar .btn:disabled{opacity:.5;cursor:not-allowed}
+.cmp-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.cmp-top h2{margin:0}
+.cmp-scroll{overflow-x:auto;border:1px solid var(--gray-30);border-top:6px solid var(--gold);border-radius:var(--r);background:var(--white)}
+table.cmp{border-collapse:separate;border-spacing:0;width:100%;min-width:560px}
+.cmp th,.cmp td{padding:8px 10px;border-bottom:1px solid var(--gray-15);text-align:start;vertical-align:top;font-size:15px;line-height:1.4}
+.cmp thead th{vertical-align:bottom;border-bottom:2px solid var(--gray-30)}
+.cmp th[scope=row]{position:sticky;inset-inline-start:0;background:var(--white);z-index:1;width:120px;min-width:110px;font-size:13px;color:#5e5d5d;font-weight:700}
+.cmp td,.cmp thead th:not(:first-child){min-width:150px;border-top:0}
+.cmp .who{display:grid;gap:6px}
+.cmp .who .ph{width:100%;max-width:150px;aspect-ratio:4/5;border-radius:12px;overflow:hidden;background:var(--gray-15);border-top:6px solid var(--c);display:grid;place-items:center;font-size:30px;font-weight:800;color:#8a8989}
+.cmp .who .ph img{width:100%;height:100%;object-fit:cover}
+.cmp .who b{font-size:18px}
+.cmp tr.diff th[scope=row]{box-shadow:inset 4px 0 0 var(--gold);color:var(--dark)}
+.cmp tr.diff td{font-weight:700}
+.cmp .none{color:#8a8989;font-weight:400}
+.cmp .acts{display:flex;gap:6px;flex-wrap:wrap}
+.cmp-legend{display:flex;align-items:center;gap:8px;margin:8px 0 0;font-size:14px;color:#5e5d5d}
+.cmp-legend i{width:4px;height:18px;background:var(--gold);display:inline-block}
+@media(max-width:600px){.sl-new{flex-direction:column}.cmp td,.cmp thead th:not(:first-child){min-width:130px}.cmp th[scope=row]{width:92px;min-width:92px}}
+</style>
+<section class="page-hero"><div class="wrap"><h1>השמורים שלי</h1><p>רשימות לפי הפקה, והשוואה בין מועמדים בתוך רשימה. הרשימות פרטיות לך בלבד.</p></div></section>
+<section class="section"><div class="wrap" id="view"><div class="skel" role="status" aria-label="טוען"><i></i><i></i><i></i></div></div></section>
+<div class="cmpbar" id="cmpbar" hidden><div class="wrap"><span id="cmpn" aria-live="polite"></span><div class="row" style="margin:0"><button class="btn btn-line btn-sm" type="button" id="cmpclr" style="color:var(--white);border-color:var(--white);background:transparent">ניקוי הבחירה</button><button class="btn btn-gold" type="button" id="cmpgo">השוואה</button></div></div></div>
+<script>
+{
+  let R, M, LIST = null, CARDS = {}, PICK = [];
+  const MAX = 4, V = $('#view'), Q = () => new URLSearchParams(location.search);
+  const today = () => new Date().toLocaleDateString('en-CA');
+  const go = (l, cmp, push = true) => {
+    const u = new URL(location.href); u.search = '';
+    if (l) u.searchParams.set('l', l); if (cmp && cmp.length) u.searchParams.set('cmp', cmp.join(','));
+    history[push ? 'pushState' : 'replaceState'](null, '', u); paint();
+  };
+  const colOf = c => grpOf(c.roles, R) === 'pro' ? 'var(--teal)' : 'var(--gold)';
+
+  const tabs = () => `<div class="sl-tabs" role="tablist" aria-label="הרשימות שלי">${SAVED.lists.map(l => `<button class="sl-tab" role="tab" type="button" data-l="${l.id}" aria-selected="${LIST && LIST.id === l.id}">${esc(l.name)} <small>${l.cards.length}</small></button>`).join('')}<button class="sl-tab add" type="button" id="sl-add">+ רשימה חדשה</button></div>
+    <div class="sl-new" id="sl-new" hidden><label for="sl-n" class="sr">שם לרשימה חדשה</label><input id="sl-n" maxlength="60" placeholder="למשל: פרסומת קפה, מרץ"><button class="btn btn-gold btn-sm" type="button" id="sl-c">פתיחת הרשימה</button></div>
+    <p class="err" id="sl-e" role="alert"></p>`;
+
+  async function fetchCards(ids) {
+    const need = ids.filter(i => !(i in CARDS));
+    if (need.length) {
+      const { data } = await sb.from('cards').select('id,owner,first_name,roles,region,attrs,avatar_path,is_minor,age_band,available_today').in('id', need);
+      need.forEach(i => (CARDS[i] = null)); (data || []).forEach(c => (CARDS[c.id] = c));
+    }
+  }
+  async function avatars(root) {
+    for (const el of root.querySelectorAll('[data-av]')) { if (!el.dataset.av) continue; const u = await mediaUrl(el.dataset.av); if (u) el.innerHTML = `<img src="${u}" alt="" loading="lazy">`; }
+  }
+
+  async function paint() {
+    await loadSaved();
+    document.querySelector('#nav a[href="/saved"]')?.setAttribute('aria-current', 'page');
+    const q = Q(), lid = q.get('l');
+    LIST = SAVED.lists.find(l => l.id === lid) || SAVED.lists[0] || null;
+    if (!SAVED.lists.length) {
+      $('#cmpbar').hidden = true;
+      V.innerHTML = `<div class="panel"><h2>עוד אין לך רשימות</h2><p class="sub">במאגר, לוחצים על ☆ בפינת הכרטיס ובוחרים או פותחים רשימה. כדאי רשימה לכל הפקה, ואז אפשר להשוות בין המועמדים שבה.</p>
+        <div class="row"><a class="btn btn-gold" href="/directory">למאגר</a><button class="btn btn-line" type="button" id="sl-add">+ רשימה חדשה</button></div>
+        <div class="sl-new" id="sl-new" hidden><label for="sl-n" class="sr">שם לרשימה חדשה</label><input id="sl-n" maxlength="60" placeholder="למשל: פרסומת קפה, מרץ"><button class="btn btn-gold btn-sm" type="button" id="sl-c">פתיחת הרשימה</button></div><p class="err" id="sl-e" role="alert"></p></div>`;
+      return bindNew();
+    }
+    if (lid !== LIST.id) history.replaceState(null, '', '/saved?l=' + LIST.id);
+    const cmp = (q.get('cmp') || '').split(',').filter(i => LIST.cards.includes(i)).slice(0, MAX);
+    if (cmp.length >= 2) return paintCompare(cmp);
+    PICK = PICK.filter(i => LIST.cards.includes(i));
+    await fetchCards(LIST.cards);
+    V.innerHTML = tabs() + `<div class="panel"><div class="sl-head"><div><h2>${esc(LIST.name)}</h2><p class="sub" style="margin:0">${LIST.cards.length ? `${LIST.cards.length} מועמדים · סמנו 2 עד ${MAX} להשוואה` : 'הרשימה ריקה. שומרים אליה מהמאגר עם ☆.'}</p></div>
+      <div class="row"><button class="btn btn-line btn-sm" type="button" id="sl-ren">שינוי שם</button><button class="btn btn-line btn-sm" type="button" id="sl-del">מחיקת הרשימה</button></div></div>
+      <div class="sl-new" id="sl-rn" hidden><label for="sl-r" class="sr">שם חדש לרשימה</label><input id="sl-r" maxlength="60" value="${esc(LIST.name)}"><button class="btn btn-gold btn-sm" type="button" id="sl-rs">שמירת השם</button></div></div>
+      ${LIST.cards.length ? '' : '<div class="row"><a class="btn btn-gold" href="/directory">למאגר</a></div>'}
+      <div class="cards sl-grid" id="grid">${LIST.cards.map(id => {
+        const c = CARDS[id];
+        if (!c) return `<div class="gone"><b>הכרטיס כבר לא זמין</b><span class="hint">ייתכן שהוסתר או הוסר.</span><button class="btn btn-line btn-sm" type="button" data-rm="${id}">הסרה מהרשימה</button></div>`;
+        const on = PICK.includes(id);
+        return `<div class="pc-w${on ? ' sel' : ''}"><a class="pcard" href="/card?id=${c.id}" style="--c:${colOf(c)}"><div class="ph" data-av="${esc(c.avatar_path || '')}" aria-hidden="true">${esc((c.first_name || '?')[0])}</div>
+          <div class="bd"><h3>${esc(c.first_name)}</h3><p>${c.roles.slice(0, 2).map(r => esc(R.roleName[r])).join(' · ')}</p><p>${esc(R.regionName[c.region] || '')}${c.is_minor ? ' · קטינ/ה' : c.age_band ? ' · ' + esc(c.age_band) : ''}</p>
+          ${c.available_today === today() ? '<span class="today">זמינ/ה היום</span>' : ''}</div></a>${saveBtn(c.id, c.first_name)}
+          <label class="pick"><input type="checkbox" data-pick="${id}"${on ? ' checked' : ''}> להשוואה</label></div>`;
+      }).join('')}</div>`;
+    avatars(V);
+    bindNew();
+    $$('.sl-tab[data-l]').forEach(b => (b.onclick = () => { PICK = []; go(b.dataset.l); }));
+    $('#sl-ren').onclick = () => { $('#sl-rn').hidden = !$('#sl-rn').hidden; $('#sl-r').focus(); };
+    $('#sl-rs').onclick = async () => {
+      const name = $('#sl-r').value.trim(); if (!name) return $('#sl-r').focus();
+      const { error } = await sb.from('saved_lists').update({ name }).eq('id', LIST.id);
+      if (error) return toast(errText(error), 'err');
+      LIST.name = name; toast('השם נשמר'); paint();
+    };
+    $('#sl-del').onclick = async () => {
+      if (!(await confirmBox(`למחוק את הרשימה "${LIST.name}"?`, 'הכרטיסים עצמם לא נמחקים, רק הרשימה.'))) return;
+      const { error } = await sb.from('saved_lists').delete().eq('id', LIST.id);
+      if (error) return toast(errText(error), 'err');
+      await loadSaved(true); PICK = []; toast('הרשימה נמחקה'); go(null, null, false);
+    };
+    $('#grid').addEventListener('change', e => {
+      const i = e.target; if (!i.dataset.pick) return;
+      if (i.checked && PICK.length >= MAX) { i.checked = false; return toast(`אפשר להשוות עד ${MAX} מועמדים בכל פעם`, 'err'); }
+      PICK = i.checked ? [...PICK, i.dataset.pick] : PICK.filter(x => x !== i.dataset.pick);
+      i.closest('.pc-w').classList.toggle('sel', i.checked); bar();
+    });
+    $('#grid').addEventListener('click', async e => {
+      const b = e.target.closest('[data-rm]'); if (!b) return;
+      await sb.from('saved_items').delete().eq('list_id', LIST.id).eq('card_id', b.dataset.rm);
+      await loadSaved(true); paint();
+    });
+    bar();
+  }
+  bindSaveBtns(V, async () => { await loadSaved(true); paint(); });
+
+  function bindNew() {
+    const a = $('#sl-add'); if (!a) return;
+    a.onclick = () => { $('#sl-new').hidden = !$('#sl-new').hidden; $('#sl-n').focus(); };
+    const make = async () => {
+      const name = $('#sl-n').value.trim(); if (!name) return $('#sl-n').focus();
+      const { data, error } = await sb.from('saved_lists').insert({ name }).select('id').single();
+      if (error) return ($('#sl-e').textContent = errText(error));
+      await loadSaved(true); PICK = []; go(data.id);
+    };
+    $('#sl-c').onclick = make;
+    $('#sl-n').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); make(); } });
+  }
+
+  function bar() {
+    const B = $('#cmpbar'); B.hidden = !LIST || LIST.cards.length < 2;
+    $('#cmpn').textContent = PICK.length ? `נבחרו ${PICK.length} מתוך ${MAX}` : `סמנו 2 עד ${MAX} מועמדים להשוואה`;
+    $('#cmpgo').disabled = PICK.length < 2; $('#cmpclr').hidden = !PICK.length;
+  }
+  $('#cmpgo').onclick = () => go(LIST.id, PICK);
+  $('#cmpclr').onclick = () => { PICK = []; paint(); };
+
+  async function paintCompare(ids) {
+    $('#cmpbar').hidden = true; PICK = ids.slice();
+    await fetchCards(ids);
+    const cs = ids.map(i => CARDS[i]).filter(Boolean);
+    const extra = await Promise.all(cs.map(async c => {
+      const [{ data: lics }, { data: rv }] = await Promise.all([sb.rpc('card_licenses', { p_owner: c.owner }), sb.rpc('card_reviews', { p_owner: c.owner })]);
+      return { lics: lics || [], rv: rv || {} };
+    }));
+    const defs = R.attrs.filter(d => d.is_public && cs.some(c => c.attrs && c.attrs[d.id] != null && c.attrs[d.id] !== '' && !(Array.isArray(c.attrs[d.id]) && !c.attrs[d.id].length))).sort((a, b) => a.sort - b.sort);
+    const rows = [
+      ['תפקידים', c => c.roles.map(r => R.roleName[r]).join(', ')],
+      ['אזור', c => R.regionName[c.region] || ''],
+      ['גיל', c => c.is_minor ? 'קטינ/ה' : (c.age_band || '')],
+      ['זמינות', c => c.available_today === today() ? 'זמינ/ה היום' : ''],
+      ...defs.map(d => [d.name_he, c => c.attrs && c.attrs[d.id] != null ? fmtAttr(d, c.attrs[d.id]) : '']),
+      ['רישיונות מאומתים', (c, i) => extra[i].lics.map(l => '✓ ' + l.name_he).join(', ')],
+      ['ביקורות', (c, i) => {
+        const r = extra[i].rv; if (!r.count) return '';
+        const v = Object.values(r.avg || {}).map(Number), a = v.length ? v.reduce((x, y) => x + y, 0) / v.length : 0;
+        return `★ ${a.toFixed(1)} · ${r.count} ביקורות · ${r.again_yes || 0} היו עובדים שוב`;
+      }],
+    ];
+    const body = rows.map(([label, f]) => {
+      const vals = cs.map((c, i) => String(f(c, i) || ''));
+      const diff = new Set(vals).size > 1;
+      return `<tr class="${diff ? 'diff' : 'same'}"><th scope="row">${esc(label)}</th>${vals.map(v => `<td>${v ? esc(v) : '<span class="none">—</span>'}</td>`).join('')}</tr>`;
+    }).join('');
+    V.innerHTML = `<div class="cmp-top"><div><h2>השוואה · ${esc(LIST.name)}</h2><p class="cmp-legend"><i aria-hidden="true"></i> שורה מסומנת: יש הבדל בין המועמדים</p></div>
+      <div class="row" style="margin:0"><label class="check"><input type="checkbox" id="onlydiff"> רק מה ששונה</label><button class="btn btn-line btn-sm" type="button" id="back">חזרה לרשימה</button></div></div>
+      ${cs.length < ids.length ? '<p class="hint">חלק מהכרטיסים כבר לא זמינים ולכן לא מופיעים בהשוואה.</p>' : ''}
+      <div class="cmp-scroll" tabindex="0" aria-label="טבלת השוואה, אפשר לגלול לצדדים"><table class="cmp"><caption class="sr">השוואה בין ${cs.length} מועמדים מהרשימה ${esc(LIST.name)}</caption>
+        <thead><tr><th scope="col"><span class="sr">פרט</span></th>${cs.map(c => `<th scope="col"><div class="who"><div class="ph" style="--c:${colOf(c)}" data-av="${esc(c.avatar_path || '')}" aria-hidden="true">${esc((c.first_name || '?')[0])}</div><b>${esc(c.first_name)}</b></div></th>`).join('')}</tr></thead>
+        <tbody>${body}<tr><th scope="row"><span class="sr">פעולות</span></th>${cs.map(c => `<td><div class="acts"><a class="btn btn-gold btn-sm" href="/card?id=${c.id}">לכרטיס</a>${cs.length > 2 ? `<button class="btn btn-line btn-sm" type="button" data-out="${c.id}">הוצאה</button>` : ''}</div></td>`).join('')}</tr></tbody></table></div>`;
+    avatars(V);
+    $('#back').onclick = () => go(LIST.id);
+    $('#onlydiff').onchange = e => $$('.cmp tr.same').forEach(t => (t.hidden = e.target.checked));
+    $$('[data-out]').forEach(b => (b.onclick = () => go(LIST.id, ids.filter(i => i !== b.dataset.out), false)));
+  }
+
+  // small confirm dialog (no browser alerts)
+  const confirmBox = (title, sub) => new Promise(res => {
+    const d = document.createElement('dialog'); d.className = 'rpt';
+    d.innerHTML = `<form method="dialog"><h2 style="margin:0;font-size:20px">${esc(title)}</h2><p class="rpt-sub">${esc(sub)}</p><div class="row"><button class="btn btn-dark" value="y">מחיקה</button><button class="btn btn-line" value="n">ביטול</button></div></form>`;
+    document.body.appendChild(d); d.showModal(); d.addEventListener('close', () => { res(d.returnValue === 'y'); d.remove(); });
+  });
+
+  addEventListener('popstate', () => paint());
+  (async () => {
+    M = await requireLogin(); R = await ref();
+    document.querySelector('#nav a[href="/saved"]')?.setAttribute('aria-current', 'page');
+    await paint();
+  })().catch(() => {});
+}
+</script>

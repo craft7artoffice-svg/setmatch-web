@@ -10,15 +10,8 @@
 .seg button[aria-pressed=true]{background:var(--segc);color:var(--white)}
 .seg[data-g=talent]{--segc:var(--gold)}.seg[data-g=pro]{--segc:var(--teal)}
 .seg[data-g=talent] button[aria-pressed=true],.seg[data-g=pro] button[aria-pressed=true]{color:var(--dark)}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
-.pcard{display:flex;flex-direction:column;border:2px solid var(--c);border-radius:var(--r);overflow:hidden;text-decoration:none;background:var(--white);box-shadow:0 4px 14px rgb(47 46 46/.08)}
-.pcard:hover{transform:translateY(-2px)}
-.pcard .ph{aspect-ratio:4/5;background:var(--gray-15);display:grid;place-items:center;color:#8a8989;font-size:40px;font-weight:800}
-.pcard .ph img{width:100%;height:100%;object-fit:cover}
-.pcard .bd{padding:12px 14px}
-.pcard h3{font-size:18px;font-weight:800}
-.pcard p{font-size:14px;color:#5e5d5d}
 .today{display:inline-block;background:var(--teal);color:var(--dark);font-size:12px;font-weight:700;border-radius:999px;padding:2px 10px;margin-top:6px}
+.dir-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
 @media(max-width:900px){.dir{grid-template-columns:1fr}.filters{position:static}}
 </style>
 <section class="page-hero"><div class="wrap"><h1>המאגר</h1><p>טאלנטים ואנשי הפקה. סינון מדויק, עד צבע עיניים ומידת נעליים.</p></div></section>
@@ -32,13 +25,13 @@
     <button class="btn btn-line btn-sm" type="button" id="clear">ניקוי הסינון</button>
   </aside>
   <div>
-    <p class="muted" id="count" aria-live="polite"></p>
+    <div class="dir-top"><p class="muted" id="count" aria-live="polite"></p><a class="btn btn-line btn-sm" href="/saved" id="savedlnk">★ השמורים שלי</a></div>
     <div class="cards" id="grid"></div>
   </div>
 </div></section>
 <script>
 {
-  let R, ALL = [], G = 'all', restoring = false;
+  let R, ALL = [], G = 'all', restoring = false, MEID = null;
   const FILTER_ATTRS = ['casting_gender', 'playing_age', 'height', 'shoe_size', 'eye_color', 'hair_color', 'hair_length', 'top_size', 'languages', 'experience', 'work_types'];
   const paintFilters = () => {
     const list = R.attrs.filter(d => FILTER_ATTRS.includes(d.id) && d.is_public && (G === 'all' || d.scope === 'shared' || d.scope === G));
@@ -86,18 +79,20 @@
     try { sessionStorage.setItem(SKEY, JSON.stringify(st)); } catch (_) {}
   };
   const loadState = () => { try { return JSON.parse(sessionStorage.getItem(SKEY) || 'null'); } catch (_) { return null; } };
+  const paintSavedLink = () => { const n = SAVED.ids ? SAVED.ids.size : 0; $('#savedlnk').textContent = n ? `★ השמורים שלי (${n})` : '★ השמורים שלי'; };
   const render = async () => {
     const min = (R.thr && R.thr.search) || 75, f = filtering();
     const full = ALL.filter(c => (c.completion || 0) >= min).sort((a, b) => (b.quality || 0) - (a.quality || 0)), part = ALL.filter(c => (c.completion || 0) < min).sort((a, b) => a.created_at.localeCompare(b.created_at));
     const list = f ? full.filter(match) : [...full.filter(match), ...part.filter(match)];
     $('#count').textContent = list.length ? `${list.length} כרטיסים` : '';
     if (!restoring) saveState();
+    paintSavedLink();
     $('#grid').innerHTML = list.length ? list.map(c => {
       const g = grpOf(c.roles, R), col = g === 'pro' ? 'var(--teal)' : g === 'both' ? 'var(--gold)' : 'var(--gold)';
-      return `<a class="pcard" href="/card?id=${c.id}" style="--c:${col}"><div class="ph" data-av="${esc(c.avatar_path || '')}" aria-hidden="true">${esc((c.first_name || '?')[0])}</div>
+      return `<div class="pc-w"><a class="pcard" href="/card?id=${c.id}" style="--c:${col}"><div class="ph" data-av="${esc(c.avatar_path || '')}" aria-hidden="true">${esc((c.first_name || '?')[0])}</div>
         <div class="bd"><h3>${esc(c.first_name)}</h3><p>${c.roles.slice(0, 2).map(r => esc(R.roleName[r])).join(' · ')}</p>
         <p>${esc(R.regionName[c.region] || '')}${c.is_minor ? ' · קטינ/ה' : c.age_band ? ' · ' + esc(c.age_band) : ''}</p>
-        ${c.available_today === new Date().toLocaleDateString('en-CA') ? '<span class="today">זמינ/ה היום</span>' : ''}</div></a>`;
+        ${c.available_today === new Date().toLocaleDateString('en-CA') ? '<span class="today">זמינ/ה היום</span>' : ''}</div></a>${c.owner === MEID ? '' : saveBtn(c.id, c.first_name)}</div>`;
     }).join('') : '<p class="empty">לא נמצאו כרטיסים. נסו לשנות את הסינון.</p>';
     for (const el of $$('[data-av]')) {
       if (!el.dataset.av) continue;
@@ -106,9 +101,9 @@
     }
   };
   (async () => {
-    await requireLogin(); R = await ref();
+    MEID = (await requireLogin()).uid; R = await ref(); await loadSaved().catch(() => {});
     $('#q-reg').innerHTML += R.regions.map(r => `<option value="${r.id}">${esc(r.name_he)}</option>`).join('');
-    const { data } = await sb.from('cards').select('id,first_name,roles,region,attrs,avatar_path,is_minor,age_band,available_today,completion,quality,created_at').eq('status', 'approved').order('approved_at', { ascending: false }).limit(1000);
+    const { data } = await sb.from('cards').select('id,owner,first_name,roles,region,attrs,avatar_path,is_minor,age_band,available_today,completion,quality,created_at').eq('status', 'approved').order('approved_at', { ascending: false }).limit(1000);
     ALL = data || [];
     const st = loadState();
     if (st) {
@@ -122,6 +117,7 @@
       requestAnimationFrame(() => scrollTo({ top: st.y || 0, behavior: 'instant' }));
     } else { paintFilters(); render(); }
     let t; addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(saveState, 150); }, { passive: true });
+    bindSaveBtns($('#grid'), paintSavedLink);
     $('#grid').addEventListener('click', e => { if (e.target.closest('a.pcard')) saveState(); });
     addEventListener('pagehide', saveState);
     $$('.seg button').forEach(b => b.addEventListener('click', () => {
