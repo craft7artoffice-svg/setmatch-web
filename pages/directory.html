@@ -5,7 +5,7 @@
 .dir{display:grid;grid-template-columns:280px minmax(0,1fr);gap:24px;align-items:start}
 .filters{position:sticky;top:90px;display:grid;gap:14px}
 .seg{display:flex;border:1.5px solid var(--dark);border-radius:999px;overflow:hidden}
-.seg button{flex:1;min-height:42px;border:0;background:var(--white);font:inherit;font-weight:700;cursor:pointer}
+.seg button{flex:1;min-height:42px;border:0;background:var(--white);font:inherit;font-weight:700;cursor:pointer;white-space:nowrap;padding:0 8px}
 .seg{--segc:var(--dark);border-color:var(--segc)}
 .seg button[aria-pressed=true]{background:var(--segc);color:var(--white)}
 .seg[data-g=talent]{--segc:var(--gold)}.seg[data-g=pro]{--segc:var(--teal)}
