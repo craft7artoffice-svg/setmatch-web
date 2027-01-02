@@ -678,3 +678,5 @@ html.pw-open{overflow:hidden}
 .bellp a b{color:var(--white)}
 .fix-msg{background:var(--gold);color:var(--white);border-inline-start:0;font-weight:700}
 .fix-msg small{color:var(--white);opacity:.9;font-weight:400}
+/* accessible text on gold: dark gray (contrast about 7:1) */
+.bell .cnt,.bellp a b,.fix-msg,.fix-msg small,.nav-inst{color:var(--dark)}
