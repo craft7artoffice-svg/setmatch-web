@@ -15,7 +15,7 @@
 {
   let M, R, P, CARD, PRIV, AG, MYLIC = [], step = 1, GRP = { talent: true, pro: false };
   const view = $('#view');
-  const LAB_P = ['פרטים ואימות', 'פרטים מקצועיים', 'תמונות וסרטון'];
+  const LAB_P = ['פרטים ואימות', 'פרטים מקצועיים', 'תמונות'];
   const LAB_A = ['פרטי הנציג/ה ואימות', 'פרטי הסוכנות'];
   let agencyUI = null; // agency choice while step 1 is open, before saving
   const isAgency = () => agencyUI ?? (M.acc.account_type === 'agency');
@@ -61,7 +61,7 @@
     paintBar();
     const H = isAgency()
       ? [['רישום סוכנות', 'רישום סוכנות', 'הסוכנות לא מופיעה במאגר. היא נכנסת לאתר דרך נציג/ה אחד/ת שלוקח/ת אחריות על כל הפניות שלה.'], ['רישום סוכנות', 'פרטי הסוכנות', 'מה שיופיע לטאלנטים ולבעלי המקצוע כשהסוכנות פונה אליהם.'], ['רישום סוכנות', 'כמעט סיימנו', 'עוד בדיקה אחרונה ושולחים לאישור.']]
-      : [['רישום אישי', 'נעים מאוד להכיר!', 'כדי להתחיל יש לבחור את סוג הרישום ולמלא תאריך לידה מדויק ואמיתי.'], ['רישום אישי', 'ככה ימצאו אותך', 'כל פרט כאן הופך לסינון במאגר ולהתאמה אוטומטית למשרות. ככל שהפרטים מדויקים יותר, ההתאמות מדויקות יותר.'], ['רישום אישי', 'תמונות וסרטון', 'תמונות טבעיות ועדכניות. כל תמונה נבדקת לפני שמישהו רואה אותה.'], ['רישום אישי', 'כמעט סיימנו', 'עוד בדיקה אחרונה ושולחים לאישור.']];
+      : [['רישום אישי', 'נעים מאוד להכיר!', 'כדי להתחיל יש לבחור את סוג הרישום ולמלא תאריך לידה מדויק ואמיתי.'], ['רישום אישי', 'ככה ימצאו אותך', 'כל פרט כאן הופך לסינון במאגר ולהתאמה אוטומטית למשרות. ככל שהפרטים מדויקים יותר, ההתאמות מדויקות יותר.'], ['רישום אישי', 'הצד הוויזואלי', 'תמונות טבעיות ועדכניות. כל תמונה נבדקת לפני שמישהו רואה אותה.'], ['רישום אישי', 'כמעט סיימנו', 'עוד בדיקה אחרונה ושולחים לאישור.']];
     const h = H[Math.min(step, H.length) - 1];
     $('#kicker').textContent = h[0]; $('#title').textContent = h[1]; $('#lead').textContent = h[2];
     $('#kicker').dataset.k = isAgency() ? 'agency' : (GRP.pro && !GRP.talent) ? 'pro' : 'talent';
@@ -515,43 +515,100 @@
     paint();
   }
 
-  // step 3: photos (private storage; admin approves before anyone sees them)
+  // step 3: photo gallery (canvas S04). Files stay private; the team approves each photo before anyone else sees it.
   async function s3() {
-    view.innerHTML = `<div class="panel"><h2>תמונות</h2>
-      <p class="sub">תמונת פרופיל ועד 12 תמונות. עדיפות לתמונות טבעיות ועדכניות: פנים, פרופיל וגוף מלא בבגדים רגילים, בלי פילטר. כל תמונה נבדקת לפני שמישהו רואה אותה.${M.acc.is_minor ? ' בכרטיס של קטינ/ה: בלי בגדי ים ובלי הלבשה תחתונה.' : ''}</p>
-      <div class="grid">
-        <div class="fld"><label for="av">תמונת פרופיל</label><input id="av" type="file" accept="image/jpeg,image/png,image/webp"></div>
-        <div class="fld"><label for="gal">תמונות נוספות</label><input id="gal" type="file" accept="image/jpeg,image/png,image/webp" multiple></div>
-      </div>
-      <div id="mine" class="chips" style="margin-top:14px"></div>
-      <p class="err" id="e" role="alert"></p>
-      <div class="row"><button class="btn btn-line" type="button" id="b">חזרה</button><button class="btn btn-gold" type="button" id="n">המשך</button></div></div>`;
-    const list = async () => {
-      const { data } = await sb.storage.from('media').list(M.uid, { limit: 20 });
-      const files = (data || []).filter(f => f.name !== '.emptyFolderPlaceholder');
-      $('#mine').innerHTML = files.length ? files.map(f => `<span class="tag">${f.name.startsWith('avatar') ? 'פרופיל' : 'תמונה'} ✓</span>`).join('') : '<span class="muted">עוד לא הועלו תמונות.</span>';
-      return files;
+    const MAXP = 12, MAXB = 10 * 1024 * 1024, TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+    const { data: cr } = await sb.from('cards').select('*').eq('owner', M.uid).maybeSingle();
+    if (cr) CARD = cr;
+    const editable = !CARD || ['draft', 'rejected'].includes(CARD.status);
+    let files = [], busy = 0;
+    view.innerHTML = `<section class="jn-card gl-card"><div class="gl-h"><h2>גלריה</h2><span id="glc" aria-live="polite"></span></div>
+        <p class="jn-note gl-sub">עד ${MAXP} תמונות · JPG, PNG או WEBP · עד 10MB לתמונה. התמונה הראשית היא זו שמופיעה בכרטיס במאגר.</p>
+        ${editable ? '' : '<p class="gl-lock">הכרטיס כבר נשלח לבדיקה, ולכן אי אפשר לשנות כאן את התמונות. שינויים עושים מהאזור האישי, והם עוברים בדיקה לפני שהם מתפרסמים.</p>'}
+        <input type="file" id="glf" accept="${TYPES.join(',')}" multiple class="sr" tabindex="-1" aria-hidden="true">
+        <div class="gl-grid" id="glg"></div>
+        <p class="err" id="e" role="alert"></p>
+      </section>
+      <section class="jn-card gl-tips"><h2 class="jn-h3">אילו תמונות כדאי להעלות?</h2>
+        <ul><li>פנים מקרוב, פרופיל מהצד וגוף מלא</li><li>טבעיות ועדכניות, בבגדים רגילים ובלי פילטר</li><li>בלי טקסט, לוגו או פרטי קשר בתוך התמונה</li></ul>
+        <p class="jn-note" style="margin:0">כדי להופיע במאגר צריך לפחות 3 תמונות מאושרות.</p></section>
+      <section class="gl-next"><strong>מה קורה אחרי השליחה?</strong> הכרטיס נשמר ומגיע לבדיקה ידנית של הצוות, וכל תמונה נבדקת בנפרד. כשהכרטיס מאושר הוא עולה למאגר ומקבלים הודעה. בינתיים אפשר לצפות באתר, אבל לא לפנות ולא לפרסם.</section>
+      <div class="jn-foot"><button type="button" class="jn-back" id="b">→ חזרה</button><button class="jn-cta chunky" type="button" id="n">המשך לשליחה</button></div>`;
+    const G = $('#glg'), E = $('#e'), F = $('#glf');
+    const approved = path => (CARD?.media || []).includes(path) || (CARD?.status === 'approved' && CARD?.avatar_path === path);
+    const load = async () => {
+      const { data } = await sb.storage.from('media').list(M.uid, { limit: 100, sortBy: { column: 'created_at', order: 'asc' } });
+      files = (data || []).filter(f => f.name !== '.emptyFolderPlaceholder' && /\.(jpe?g|png|webp)$/i.test(f.name)).map(f => ({ path: M.uid + '/' + f.name }));
+      // the main photo is always first
+      files.sort((x, y) => (y.path === CARD?.avatar_path) - (x.path === CARD?.avatar_path));
+      await Promise.all(files.map(async f => (f.url = await mediaUrl(f.path))));
     };
-    await list();
-    const up = async (f, name) => {
-      if (f.size > 10 * 1024 * 1024) throw new Error('big');
-      const ext = (f.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
-      const path = `${M.uid}/${name}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
-      const { error } = await sb.storage.from('media').upload(path, f, { contentType: f.type });
-      if (error) throw error;
-      return path;
+    const paint = () => {
+      const n = files.length;
+      $('#glc').textContent = `${n} מתוך ${MAXP}`;
+      const tiles = files.map((f, i) => {
+        const main = f.path === CARD?.avatar_path, ok = approved(f.path);
+        return `<figure class="gl-t${main ? ' main' : ''}"><img src="${f.url || ''}" alt="תמונה ${i + 1}${main ? ', התמונה הראשית' : ''}">
+          ${main ? '<span class="gl-main">תמונה ראשית</span>' : ''}
+          <span class="gl-st ${ok ? 'ok' : ''}">${ok ? 'מאושרת ✓' : 'ממתינה לבדיקה'}</span>
+          ${editable ? `<div class="gl-acts">${main ? '' : `<button type="button" data-main="${i}">קביעה כראשית</button>`}<button type="button" class="gl-del" data-del="${i}" aria-label="מחיקת תמונה ${i + 1}" title="מחיקה">✕</button></div>` : ''}</figure>`;
+      });
+      for (let k = 0; k < busy; k++) tiles.push('<div class="gl-t gl-busy" role="status"><span class="gl-spin" aria-hidden="true"></span>מעלה...</div>');
+      const empty = editable ? Math.max(0, Math.min(MAXP, Math.max(matchMedia('(max-width:620px)').matches ? 2 : 8, n + busy + 1)) - n - busy) : 0;
+      for (let k = 0; k < empty; k++) tiles.push(`<button type="button" class="gl-t gl-add" data-add${k === 0 ? ' id="gla"' : ''} aria-label="${k === 0 ? (n ? 'הוספת תמונות' : 'העלאת התמונה הראשונה') : 'הוספת תמונה'}"><span aria-hidden="true">+</span>${k === 0 && !n ? '<small>העלאת תמונות</small>' : ''}</button>`);
+      G.innerHTML = tiles.join('');
     };
-    $('#av').onchange = async e => {
-      try { const p = await up(e.target.files[0], 'avatar'); await sb.from('cards').update({ avatar_path: p }).eq('owner', M.uid); await list(); toast('תמונת הפרופיל הועלתה'); }
-      catch (err) { $('#e').textContent = err.message === 'big' ? 'קובץ גדול מ-10MB.' : 'ההעלאה נכשלה.'; }
+    const setMain = async path => {
+      const { error } = await sb.from('cards').update({ avatar_path: path }).eq('owner', M.uid);
+      if (error) { E.textContent = errText(error); return false; }
+      if (CARD) CARD.avatar_path = path; return true;
     };
-    $('#gal').onchange = async e => {
-      const fs = [...e.target.files].slice(0, 12);
-      try { for (const f of fs) await up(f, 'photo'); await list(); toast('התמונות הועלו'); }
-      catch (err) { $('#e').textContent = err.message === 'big' ? 'אחד הקבצים גדול מ-10MB.' : 'ההעלאה נכשלה.'; }
+    await load(); paint();
+    if (!editable) { $('#b').onclick = () => go(2); $('#n').onclick = () => go(4); return; }
+    G.addEventListener('click', async e => {
+      const t = e.target.closest('button'); if (!t) return; E.textContent = '';
+      if (t.hasAttribute('data-add')) return F.click();
+      if (t.dataset.main) { if (await setMain(files[+t.dataset.main].path)) { files.sort((x, y) => (y.path === CARD.avatar_path) - (x.path === CARD.avatar_path)); paint(); toast('התמונה הראשית עודכנה'); } return; }
+      if (t.dataset.del) {
+        const f = files[+t.dataset.del]; t.disabled = true;
+        const { error } = await sb.storage.from('media').remove([f.path]);
+        if (error) { t.disabled = false; return (E.textContent = 'המחיקה נכשלה. נסו שוב.'); }
+        files = files.filter(x => x !== f);
+        if (f.path === CARD?.avatar_path) await setMain(files[0] ? files[0].path : null);
+        paint(); toast('התמונה נמחקה');
+      }
+    });
+    F.onchange = async () => {
+      const room = MAXP - files.length;
+      let list = [...F.files]; F.value = ''; E.textContent = '';
+      const bad = list.filter(f => !TYPES.includes(f.type)), big = list.filter(f => f.size > MAXB);
+      list = list.filter(f => TYPES.includes(f.type) && f.size <= MAXB);
+      const msgs = [];
+      if (bad.length) msgs.push('אפשר להעלות רק תמונות JPG, PNG או WEBP.');
+      if (big.length) msgs.push(big.length === 1 ? 'תמונה אחת גדולה מ-10MB ולא הועלתה.' : `${big.length} תמונות גדולות מ-10MB ולא הועלו.`);
+      if (list.length > room) { msgs.push(`אפשר עד ${MAXP} תמונות, ולכן הועלו רק ${room}.`); list = list.slice(0, room); }
+      busy = list.length; paint();
+      let fail = 0;
+      for (const f of list) {
+        const ext = ({ 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' })[f.type];
+        const path = `${M.uid}/photo-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
+        const { error } = await sb.storage.from('media').upload(path, f, { contentType: f.type });
+        busy--;
+        if (error) { fail++; paint(); continue; }
+        files.push({ path, url: URL.createObjectURL(f) });
+        if (!CARD?.avatar_path) await setMain(path);
+        paint();
+      }
+      if (fail) msgs.push(fail === 1 ? 'העלאה של תמונה אחת נכשלה. נסו שוב.' : `העלאה של ${fail} תמונות נכשלה. נסו שוב.`);
+      E.textContent = msgs.join(' ');
+      if (list.length - fail > 0) toast(list.length - fail === 1 ? 'התמונה הועלתה' : 'התמונות הועלו');
     };
     $('#b').onclick = () => go(2);
-    $('#n').onclick = async () => { const f = await list(); if (!f.some(x => x.name.startsWith('avatar'))) return ($('#e').textContent = 'צריך לפחות תמונת פרופיל.'); go(4); };
+    $('#n').onclick = () => {
+      if (busy) return (E.textContent = 'רגע, התמונות עוד עולות.');
+      if (!files.length) { E.textContent = 'צריך להעלות לפחות תמונה אחת.'; return $('#gla')?.focus(); }
+      go(4);
+    };
   }
 
   // agency step 2
