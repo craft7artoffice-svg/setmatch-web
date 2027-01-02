@@ -40,6 +40,10 @@ const ERR = {
   REVIEW_TOO_SHORT: 'כתבו לפחות משפט קצר (10 תווים).',
   REVIEW_TOO_LONG: 'הטקסט ארוך מדי.',
   REVIEW_ALREADY_FIXED: 'הביקורת כבר תוקנה פעם אחת.',
+  HS_OPEN: 'יש לחיצת יד פתוחה. קודם צריך לסגור אותה, בביצוע או בביטול.',
+  DELETE_CONFIRM: 'כדי לאשר, כתבו את המילה מחיקה.',
+  REAUTH_REQUIRED: 'לאישור אחרון צריך ללחוץ על הקישור שנשלח למייל, ואז למחוק תוך 15 דקות.',
+  ACCOUNT_EXISTS_RETURN: 'כבר יש חשבון עם תעודת הזהות הזו. היכנסו עם המייל של החשבון הקודם, וכל ההיסטוריה תחזור. אם אין לכם גישה אליו, פנו אלינו.',
   CONTACT_UNAVAILABLE: 'לא ניתן לשלוח פנייה לכרטיס הזה.',
   TOO_MANY_REPORTS: 'שלחת הרבה דיווחים היום. אם זה דחוף, פנו למשטרה 100.',
   REPORT_TOO_LONG: 'הפירוט ארוך מדי. עד 2,000 תווים.',
@@ -95,6 +99,7 @@ async function requireLogin() {
   const m = await me();
   if (!m) { location.href = '/login?next=' + encodeURIComponent(location.pathname + location.search); throw new Error('redirect'); }
   if (m.enf?.level === 'removed' && location.pathname !== '/removed') { location.href = '/removed'; throw new Error('redirect'); }
+  if (m.enf?.closure && !m.admin && location.pathname !== '/closed') { location.href = '/closed'; throw new Error('redirect'); }
   return m;
 }
 
@@ -458,3 +463,46 @@ async function paintCardReviews(root, owner, own) {
     : `<p class="empty">${own ? 'עוד אין ביקורות. ביקורת נכתבת אחרי עבודה שנסגרה בלחיצת יד.' : 'עוד אין ביקורות.'}</p>`}</section>`;
   root.querySelectorAll('[data-rv]').forEach(b => b.onclick = () => openReport('review', b.dataset.rv, 'ביקורת'));
 }
+
+
+// app from the browser (canvas S43): service worker, and the "SetMatch on the home screen" offer
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+let _installEvt = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); _installEvt = e; });
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isPhone = () => matchMedia('(max-width: 820px)').matches && matchMedia('(pointer: coarse)').matches;
+function lsGet(k) { try { return localStorage.getItem(k); } catch { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); } catch {} }
+function installBox(onClose) {
+  const d = document.createElement('div');
+  d.className = 'inst'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-labelledby', 'inst-t');
+  const ios = isIOS() && !_installEvt;
+  d.innerHTML = `<div class="inst-h"><span class="inst-ic" aria-hidden="true"><svg><use href="#mark"/></svg></span><div><b id="inst-t">SetMatch במסך הבית</b><small>פתיחה בלחיצה, במסך מלא, בלי לחפש את האתר.</small></div></div>
+    ${ios ? '<ol class="inst-ol"><li>לוחצים על כפתור השיתוף <b>⬆︎</b> בתחתית הדפדפן</li><li>בוחרים "הוספה למסך הבית"</li><li>לוחצים "הוסף"</li></ol><button class="btn btn-line" type="button" data-x="ok" style="width:100%">הבנתי</button>'
+      : '<div class="row" style="margin-top:10px"><button class="btn btn-gold" type="button" data-x="go" style="flex:1">התקנה</button><button class="btn btn-line" type="button" data-x="later">לא עכשיו</button></div>'}`;
+  document.body.appendChild(d);
+  d.querySelectorAll('[data-x]').forEach(b => b.onclick = async () => {
+    if (b.dataset.x === 'go' && _installEvt) { _installEvt.prompt(); const r = await _installEvt.userChoice.catch(() => null); _installEvt = null; if (r?.outcome === 'accepted') lsSet('sm_installed', '1'); }
+    if (b.dataset.x === 'later') lsSet('sm_inst_later', String(Date.now()));
+    if (b.dataset.x === 'ok') lsSet('sm_inst_later', String(Date.now()));
+    d.remove(); onClose && onClose();
+  });
+}
+function openInstall() {
+  if (isStandalone()) return toast('SetMatch כבר במסך הבית.');
+  if (!_installEvt && !isIOS()) return toast('אפשר להוסיף מתפריט הדפדפן: "הוספה למסך הבית" או "התקנת אפליקציה".');
+  document.querySelector('.inst')?.remove(); installBox();
+}
+window.addEventListener('appinstalled', () => lsSet('sm_installed', '1'));
+(async () => {
+  if (isStandalone()) { lsSet('sm_installed', '1'); return; }
+  if (!isPhone() || lsGet('sm_installed')) return;
+  const today = new Date().toLocaleDateString('en-CA');
+  if (lsGet('sm_visit_day') !== today) { lsSet('sm_visit_day', today); lsSet('sm_visits', String(+(lsGet('sm_visits') || 0) + 1)); }
+  if (+(lsGet('sm_visits') || 0) < 2) return;
+  if (Date.now() - +(lsGet('sm_inst_later') || 0) < 30 * 864e5) return;
+  const m = await me().catch(() => null);
+  if (!m || m.acc?.verification !== 'approved' || m.enf?.closure || m.enf?.level === 'removed') return;
+  setTimeout(() => { if (!document.querySelector('dialog[open]') && (_installEvt || isIOS())) installBox(); }, 2500);
+})();

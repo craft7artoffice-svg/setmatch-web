@@ -496,3 +496,21 @@ dialog.rpt form{gap:10px}
 .rv-reply{margin-top:6px;padding:8px 12px;line-height:1.45}
 .rv-card{padding:14px 16px;gap:6px}
 @media(max-width:820px){.panel{padding:14px}.section{padding-block:14px 24px}.page-hero{padding-block:20px}.jn-card{padding:14px}}
+/* install offer (canvas S43) */
+.inst{position:fixed;inset-inline:10px;bottom:12px;z-index:60;background:var(--white);border:2px solid var(--dark);border-radius:20px;box-shadow:0 8px 24px rgb(47 46 46/.25);padding:14px;max-width:460px;margin-inline:auto}
+.inst-h{display:flex;gap:10px;align-items:center}
+.inst-h small{display:block;font-size:13px;color:#636262;line-height:1.4}
+.inst-ic{width:44px;height:44px;border-radius:12px;background:var(--dark);display:grid;place-items:center;flex:none}
+.inst-ic svg{width:28px;height:28px}
+.inst-ol{margin:10px 0 8px;padding-inline-start:18px;font-size:14px;line-height:1.5}
+/* account closure (canvas S44) */
+.ac-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ac-opt{border:2px solid var(--c);border-radius:var(--r);padding:14px 16px;background:var(--white)}
+.ac-opt h3{margin:0;font-size:19px}
+.ac-opt p{margin:4px 0 0;color:#444343;font-size:15px}
+.ac-opt ul,.ac-l{margin:6px 0 0;padding-inline-start:18px;font-size:15px;line-height:1.5}
+.ac-why{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.ac-why label{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border-radius:999px;border:1.5px solid var(--gray);font-size:14px;cursor:pointer}
+.ac-why label:has(input:checked){border-color:var(--teal);background:var(--teal-12)}
+.ac-keep{background:var(--gold-12);border-color:var(--gold)}
+@media(max-width:820px){.ac-two{grid-template-columns:1fr}}

@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" href="/assets/favicon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#2F2E2E">
+<link rel="apple-touch-icon" href="/assets/icon-180.png">
+<meta name="apple-mobile-web-app-title" content="SetMatch">
 <title>ניהול · SetMatch</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -192,6 +196,8 @@ dl.kv dt{color:#5e5d5d}dl.kv dd{margin:0;font-weight:500}
   function uState(a) {
     const e = one(a.account_enforcement), c = one(a.cards);
     if (e?.level === 'removed') return e.appeal_at && !e.decision ? ['appeal', 'בקשת חזרה'] : ['removed', 'הוסר'];
+    const cl = one(a.account_closure);
+    if (cl) return ['', cl.state === 'deleted' ? 'נמחק · יחזור עם ההיסטוריה' : 'הושבת על ידי המשתמש'];
     if (restrictedNow(e)) return ['restricted', 'עם הגבלות'];
     if (['submitted', 'more_info', 'unverified'].includes(a.verification)) return ['', 'ממתין'];
     if (a.verification === 'rejected' || c?.status === 'rejected') return ['', 'נדחה'];
@@ -213,7 +219,7 @@ dl.kv dt{color:#5e5d5d}dl.kv dd{margin:0;font-weight:500}
   async function users() {
     const bar = `<div class="ufilters" role="group" aria-label="סינון לפי מצב"><span style="font-size:14px;font-weight:700">מצב:</span>${FILTERS.map(([k, l]) => `<button type="button" data-uf="${k}" aria-pressed="${k === UF}">${l}</button>`).join('')}</div>`;
     if (UF === 'held') return heldApps(bar);
-    const { data, error } = await sb.from('accounts').select('id,account_type,is_minor,verification,created_at,accounts_private(first_name,last_name,full_name,id_number,home_city),cards(id,status,first_name,roles,region),account_enforcement(*)').order('created_at', { ascending: false });
+    const { data, error } = await sb.from('accounts').select('id,account_type,is_minor,verification,created_at,accounts_private(first_name,last_name,full_name,id_number,home_city),cards(id,status,first_name,roles,region),account_enforcement(*),account_closure(*)').order('created_at', { ascending: false });
     if (error) { V.innerHTML = bar + `<p class="err">${errText(error)}</p>`; return bindUF(); }
     const list = (data || []).filter(a => a.id !== M.uid && uMatch(a));
     if (!list.some(a => a.id === USEL)) USEL = list[0]?.id || null;

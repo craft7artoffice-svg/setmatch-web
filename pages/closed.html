@@ -1,0 +1,44 @@
+<title>החשבון שלך · SetMatch</title>
+<!-- noindex -->
+<section class="page-hero"><div class="wrap" style="max-width:820px"><span class="hs-kick" id="kick">כניסה לאתר</span><h1 id="ttl">טוב לראות אותך שוב</h1><p id="lead"></p></div></section>
+<section class="section"><div class="wrap" style="max-width:820px" id="view"><p class="muted">טוען...</p></div></section>
+<script>
+{
+  (async () => {
+    const M = await requireLogin(), V = $('#view'), c = M.enf?.closure;
+    if (!c) { location.href = '/me'; return; }
+    const at = new Date(c.closed_at).toLocaleDateString('he-IL');
+    if (c.state === 'deactivated') {
+      $('#lead').textContent = 'החשבון מושבת, ואפשר להפעיל אותו עכשיו.';
+      V.innerHTML = `<section class="panel" style="border:2px solid var(--teal)"><h2>החשבון שלך מושבת</h2>
+        <p class="sub">הושבת ב-${at}. ${c.over_year || c.purged ? 'עברה יותר משנה, ולכן התמונות, הסרטונים והרישיונות הוסרו מהכרטיס. שאר הפרטים והביקורות שמורים. אחרי ההפעלה צריך להעלות תמונות ורישיונות מחדש, והכרטיס יעבור בדיקה לפני שיחזור למאגר.' : 'כל הפרטים, התמונות והביקורות שמורים. אחרי ההפעלה הכרטיס חוזר למאגר מיד, בלי בדיקה חוזרת.'}</p>
+        <p class="err" id="e" role="alert"></p>
+        <button class="btn btn-gold hs-big" type="button" id="go">הפעלה מחדש</button>
+        ${c.over_year || c.purged ? '' : '<p class="hint" style="margin-top:8px">אם תחזור/י אחרי יותר משנה, יהיה צריך להעלות תמונות ורישיונות מחדש.</p>'}</section>`;
+    } else {
+      $('#kick').textContent = 'חזרה ל-SetMatch'; $('#ttl').textContent = 'ברוכים השבים';
+      $('#lead').textContent = 'מי שמחק חשבון וחוזר, חוזר עם ההיסטוריה שלו.';
+      V.innerHTML = `<section class="panel" style="border:2px solid var(--gold)"><h2>זיהינו אותך</h2>
+        <p class="sub">החשבון נמחק ב-${at}. החשבון ימשיך עם ההיסטוריה שלך:</p>
+        <ul class="ac-l"><li>הביקורות שלך חוזרות לכרטיס</li><li>היסטוריית העבודות נשמרת</li><li>תמונות, תיאור ומאפיינים צריך למלא מחדש, כי הם נמחקו. הכרטיס יעבור בדיקה לפני שיחזור למאגר.</li></ul>
+        <p class="err" id="e" role="alert"></p>
+        <button class="btn btn-gold hs-big" type="button" id="go">המשך</button>
+        <p class="hint" style="margin-top:8px">אם זה לא את/ה, או שיש טעות, פנו אלינו דרך "צור קשר".</p></section>`;
+    }
+    $('#go').onclick = async () => {
+      $('#go').disabled = true;
+      const { data: r, error } = await sb.rpc('reactivate_account');
+      if (error) { $('#go').disabled = false; return ($('#e').textContent = errText(error)); }
+      if (r.purged) {
+        // files that are no longer on the card: remove them from your folder
+        const { data: files } = await sb.storage.from('media').list(M.uid, { limit: 1000 });
+        const paths = (files || []).filter(f => f.name && f.id).map(f => `${M.uid}/${f.name}`);
+        if (paths.length) await sb.storage.from('media').remove(paths).catch(() => {});
+      }
+      toast(r.purged ? (r.reviews ? `ברוכים השבים. ${r.reviews} ביקורות חזרו לכרטיס.` : 'ברוכים השבים.') : 'החשבון הופעל. הכרטיס חזר למאגר.');
+      await me(true);
+      setTimeout(() => location.href = r.purged ? '/join' : '/me', 900);
+    };
+  })().catch(() => {});
+}
+</script>
