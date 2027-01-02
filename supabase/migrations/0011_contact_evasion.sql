@@ -314,7 +314,7 @@ begin
     select count(*) into cnt from public.text_block_log where account = uid and created_at > now() - interval '30 days';
     if cnt >= 3 and (cnt - added) / 3 < cnt / 3 then
       insert into public.account_enforcement as e (id, level, warn_count, last_warning, last_warning_at, updated_at)
-        values (uid, 'ok', 1, 'אזהרה: כמה ניסיונות לשתף פרטי קשר או רשתות חברתיות. כל הקשר עובר דרך SetMatch, והמשך ניסיונות עלול להוביל להגבלת החשבון.', now(), now())
+        values (uid, 'ok', 1, 'אזהרה: כמה ניסיונות לשתף פרטי קשר או רשתות חברתיות. כל הפניות עוברות דרך SetMatch על מנת ליצור סביבת עבודה בטוחה שתגן עלייך. המשך ניסיונות עלול להוביל להגבלת החשבון.', now(), now())
       on conflict (id) do update set warn_count = e.warn_count + 1, last_warning = excluded.last_warning, last_warning_at = now(), updated_at = now();
     end if;
   end if;
