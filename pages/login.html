@@ -1,13 +1,13 @@
 <title>התחברות · SetMatch</title>
 <!-- noindex -->
-<section class="page-hero"><div class="wrap"><h1>כניסה ל-SetMatch</h1><p>בלי סיסמה: שולחים לך קישור כניסה למייל.</p></div></section>
+<section class="page-hero"><div class="wrap"><h1>כניסה ל-SetMatch</h1><p>בלי סיסמה: שולחים לך קוד כניסה למייל.</p></div></section>
 <section class="section"><div class="wrap" style="max-width:560px">
   <div class="panel" id="box">
     <form id="f" novalidate>
       <div class="fld"><label for="email">מייל</label><input id="email" type="email" autocomplete="email" inputmode="email" required></div>
-      <p class="hint" style="margin-top:8px">רשומים כבר? הקישור מכניס אתכם. חדשים? הקישור פותח חשבון וממשיך להרשמה.</p>
+      <p class="hint" style="margin-top:8px">רשומים כבר? הקוד מכניס אתכם. חדשים? הקוד פותח חשבון וממשיך להרשמה. אחרי הכניסה נשארים מחוברים, גם כשסוגרים את האפליקציה.</p>
       <p id="msg" class="err" role="alert" style="margin-top:12px"></p>
-      <div class="row"><button class="btn btn-gold" id="go" type="submit">שלחו לי קישור כניסה</button></div>
+      <div class="row"><button class="btn btn-gold" id="go" type="submit">שלחו לי קוד כניסה</button></div>
     </form>
   </div>
   <p class="muted" style="margin-top:14px">מתחת לגיל 18? ההרשמה נעשית רק על ידי הורה או אפוטרופוס/ית, עם המייל שלו/ה.</p>
@@ -17,6 +17,8 @@
   const next = new URLSearchParams(location.search).get('next') || '/me';
   const safeNext = next.startsWith('/') && !next.startsWith('//') ? next : '/me';
   const f = $('#f'), go = $('#go'), msg = $('#msg');
+  // remember the last email on this device, so nobody has to type it again
+  try { const last = localStorage.getItem('sm_last_email'); if (last) $('#email').value = last; } catch (_) {}
   const after = async () => {
     const m = await me(true);
     const unfinished = m && m.acc && ['unverified', 'more_info', 'rejected'].includes(m.acc.verification);
@@ -32,9 +34,25 @@
     const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + safeNext, shouldCreateUser: true } });
     go.disabled = false;
     if (error) { msg.textContent = errText(error); return; }
+    try { localStorage.setItem('sm_last_email', email); } catch (_) {}
     $('#box').innerHTML = `<h2>בדקו את המייל 📩</h2>
-      <p class="sub">שלחנו קישור כניסה אל <b dir="ltr">${esc(email)}</b>. לחיצה עליו מכניסה אתכם לאתר. הקישור תקף לזמן קצר ולשימוש אחד.</p>
+      <p class="sub">שלחנו קוד כניסה אל <b dir="ltr">${esc(email)}</b>. מקלידים אותו כאן, בלי לצאת מהאפליקציה.</p>
+      <form id="cf" novalidate><div class="fld"><label for="code">קוד מהמייל</label>
+        <input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" dir="ltr" style="font-size:26px;letter-spacing:6px;text-align:center;max-width:240px" placeholder="••••••"></div>
+        <p id="cmsg" class="err" role="alert"></p>
+        <div class="row"><button class="btn btn-gold" id="cgo" type="submit">כניסה</button></div></form>
+      <p class="hint">אפשר גם ללחוץ על הקישור במייל. באייפון, באפליקציה שמותקנת במסך הבית, עדיף להקליד את הקוד: הקישור נפתח בדפדפן ולא באפליקציה.</p>
       <p class="hint">לא הגיע תוך כמה דקות? בדקו בתיקיית הספאם, או <a href="/login${location.search}">שלחו שוב</a>.</p>`;
+    const code = $('#code'); code.focus();
+    const tryCode = async () => {
+      const t = code.value.replace(/\D/g, ''); if (t.length < 6) return;
+      $('#cgo').disabled = true; $('#cmsg').textContent = '';
+      const { error: ve } = await sb.auth.verifyOtp({ email, token: t, type: 'email' });
+      $('#cgo').disabled = false;
+      if (ve) { $('#cmsg').textContent = /expired|invalid/i.test(ve.message || '') ? 'הקוד לא נכון או שפג תוקפו. אפשר לשלוח קוד חדש.' : errText(ve); code.select(); }
+    };
+    code.addEventListener('input', () => { code.value = code.value.replace(/\D/g, ''); });
+    $('#cf').addEventListener('submit', e => { e.preventDefault(); tryCode(); });
   });
 }
 </script>
