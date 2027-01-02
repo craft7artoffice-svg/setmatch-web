@@ -521,3 +521,8 @@ dialog.rpt form{gap:10px}
 /* admin: suspicious words */
 mark.sus{background:rgba(218,165,32,.35);color:inherit;border-radius:3px;padding:0 2px}
 .sus-note{margin:4px 0 0;padding:4px 8px;border-radius:6px;background:rgba(218,165,32,.15);font-size:14px;line-height:1.45}
+
+/* Colored stripe at the top of every box (gold = talents / general, teal = professions). Set --bar on a page or box to change it. */
+:root{--bar:var(--gold)}
+.panel,.jn-card,.jn-meter,.rv-card,.hs-terms,dialog.rpt{border-top:6px solid var(--bar)}
+.jn-pc{border-top:6px solid var(--bar)}

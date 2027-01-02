@@ -383,6 +383,7 @@
     function paint() {
       const CH = chapters(); st.ch = Math.min(st.ch, CH.length - 1);
       const c = CH[st.ch], last = st.ch === CH.length - 1, opt = c.need === 'רשות';
+      document.documentElement.style.setProperty('--bar', GRP.pro && !GRP.talent ? 'var(--teal)' : 'var(--gold)');
       $('#lead').textContent = `${CH.length} חלקים קצרים · בערך 3 דקות · הכול נשמר, אפשר להפסיק ולחזור`;
       let body = '';
       if (c.k === 'roles') {
