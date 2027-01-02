@@ -121,7 +121,7 @@
         <div class="jn-who">
           <fieldset class="jn-person" id="personBox"><legend>רישום אישי <span>· אפשר לשלב את שניהם</span></legend>
             <div class="jn-two">
-              <label class="jn-opt" data-c="gold"><input type="checkbox" id="gT"><span><b><i></i>טאלנט</b><small>מול המצלמה ועל הבמה</small></span></label>
+              <label class="jn-opt" data-c="gold"><input type="checkbox" id="gT"><span><b><i></i>טאלנט</b><small>משחק, דוגמנות, יצירת תוכן, שירה, ריקוד ועוד</small></span></label>
               <label class="jn-opt" data-c="teal"><input type="checkbox" id="gP"><span><b><i></i>בעל/ת מקצוע</b><small>צילום, איפור, הפקה, ליהוק, תיאום הפקה ועוד · מגיל 18</small></span></label>
             </div>
           </fieldset>
@@ -424,8 +424,11 @@
       $('#lead').textContent = `${CH.length} חלקים קצרים · בערך 3 דקות · הכול נשמר, אפשר להפסיק ולחזור`;
       let body = '';
       if (c.k === 'roles') {
-        body = `<fieldset class="fld"><legend>טאלנט: מול המצלמה ועל הבמה</legend><div class="chips">${roles.filter(r => r.grp === 'talent').map(r => `<label class="chip" data-g="talent"><input type="checkbox" name="role" value="${r.id}"${st.roles.includes(r.id) ? ' checked' : ''}><span>${esc(r.name_he)}</span></label>`).join('')}</div></fieldset>
-          ${minor ? '<p class="hint">מתחת לגיל 18 אפשר להירשם כטאלנט בלבד.</p>' : `<fieldset class="fld"><legend>בעל/ת מקצוע: מאחורי המצלמה</legend><div class="chips">${roles.filter(r => r.grp === 'pro').map(r => `<label class="chip" data-g="pro"><input type="checkbox" name="role" value="${r.id}"${st.roles.includes(r.id) ? ' checked' : ''}><span>${esc(r.name_he)}</span></label>`).join('')}</div></fieldset>`}
+        const wantT = GRP.talent || minor || !GRP.pro, wantP = GRP.pro && !minor, both = wantT && wantP;
+        const allowed = roles.filter(r => (r.grp === 'talent' && wantT) || (r.grp === 'pro' && wantP));
+        st.roles = st.roles.filter(id => allowed.some(r => r.id === id));
+        body = `<div class="fld" role="group" aria-label="תחומים"><div class="chips${both ? ' jn-both' : ''}">${allowed.map(r => `<label class="chip" data-g="${r.grp}"><input type="checkbox" name="role" value="${r.id}"${st.roles.includes(r.id) ? ' checked' : ''}><span>${esc(r.name_he)}</span></label>`).join('')}</div></div>
+          ${both ? '<p class="hint">מסגרת זהב: טאלנט · מסגרת טורקיז: בעל/ת מקצוע</p>' : ''}${minor && GRP.pro ? '<p class="hint">מתחת לגיל 18 אפשר להירשם כטאלנט בלבד.</p>' : ''}
           <p class="hint">אפשר לבחור כמה. תמיד אפשר להוסיף אחר כך.</p>`;
       } else if (c.k === 'lic') {
         body = '<div id="licbox" class="jn-chbody"></div>';

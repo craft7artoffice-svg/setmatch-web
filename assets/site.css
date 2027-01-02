@@ -514,3 +514,6 @@ dialog.rpt form{gap:10px}
 .ac-why label:has(input:checked){border-color:var(--teal);background:var(--teal-12)}
 .ac-keep{background:var(--gold-12);border-color:var(--gold)}
 @media(max-width:820px){.ac-two{grid-template-columns:1fr}}
+/* roles when both groups are chosen: gold frame for talent, teal for pro */
+.jn-chbody .jn-both .chip[data-g=talent] span{border-color:var(--gold)}
+.jn-chbody .jn-both .chip[data-g=pro] span{border-color:var(--teal)}
