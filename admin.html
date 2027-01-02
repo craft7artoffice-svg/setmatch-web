@@ -86,7 +86,7 @@ dl.kv dt{color:#5e5d5d}dl.kv dd{margin:0;font-weight:500}
 <script>
 {
   let R, M;
-  const TABS = [['acc', 'אימות זהות'], ['cards', 'כרטיסים'], ['users', 'משתמשים'], ['lic', 'רישיונות'], ['rev', 'עדכוני כרטיס'], ['jobs', 'מודעות'], ['req', 'פניות'], ['rep', 'דיווחים'], ['rv', 'ביקורות'], ['ag', 'סוכנויות']];
+  const TABS = [['acc', 'אימות זהות'], ['cards', 'כרטיסים'], ['users', 'משתמשים'], ['lic', 'רישיונות'], ['rev', 'עדכוני כרטיס'], ['jobs', 'מודעות'], ['req', 'פניות'], ['rep', 'דיווחים'], ['rv', 'ביקורות'], ['em', 'החלפת מייל'], ['ag', 'סוכנויות']];
   const V = $('#view');
   const fmt = d => d ? new Date(d).toLocaleString('he-IL') : '';
   const act = async (fn, ok) => { const { error } = await fn; toast(error ? errText(error) : ok, error ? 'err' : 'ok'); return !error; };
@@ -99,6 +99,7 @@ dl.kv dt{color:#5e5d5d}dl.kv dd{margin:0;font-weight:500}
       q('member_licenses', x => x.eq('status', 'pending')), q('card_revisions', x => x.eq('status', 'pending')),
       q('jobs', x => x.eq('status', 'pending')), q('contact_requests', x => x.eq('status', 'pending_admin')), q('reports', x => x.eq('status', 'open')),
       sb.rpc('admin_reviews_queue').then(r => r.data ? r.data.reviews.length + r.data.replies.length + r.data.outcomes.length : 0),
+      sb.rpc('admin_email_changes').then(r => r.data ? r.data.filter(x => x.status === 'pending').length : 0),
       q('agencies', x => x.eq('status', 'pending')),
     ]);
     $('#tabs').innerHTML = TABS.map(([k, l], i) => `<button role="tab" data-t="${k}" aria-selected="false">${l}${n[i] ? `<b>${n[i]}</b>` : ''}</button>`).join('');
@@ -107,7 +108,7 @@ dl.kv dt{color:#5e5d5d}dl.kv dd{margin:0;font-weight:500}
   async function show(t) {
     $$('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t));
     V.innerHTML = '<p class="muted">טוען...</p>';
-    await ({ acc, cards, users, lic, rev, jobs, req, rep, rv, ag })[t]();
+    await ({ acc, cards, users, lic, rev, jobs, req, rep, rv, em, ag })[t]();
   }
 
   async function acc() {
@@ -517,6 +518,38 @@ dl.kv dt{color:#5e5d5d}dl.kv dd{margin:0;font-weight:500}
     });
     $$('[data-rpa]').forEach(b => b.onclick = async () => { if (await act(sb.rpc('admin_moderate_review', { p_id: b.dataset.rpa, p_action: b.dataset.x, p_reason: null, p_reply: true }), 'עודכן')) { counts(); show('rv'); } });
     $$('[data-ohd]').forEach(b => b.onclick = async () => { if (await act(sb.rpc('admin_outcome_handled', { p_hs: b.dataset.ohd, p_side: b.dataset.side }), 'סומן כטופל')) { counts(); show('rv'); } });
+  }
+
+  async function em() {
+    const { data: L, error } = await sb.rpc('admin_email_changes');
+    if (error) { V.innerHTML = `<p class="err">${errText(error)}</p>`; return; }
+    const sign = async p => p ? (await sb.storage.from('verification').createSignedUrl(p, 600)).data?.signedUrl : null;
+    const rows = await Promise.all(L.map(async r => ({ ...r, u1: await sign(r.id_doc), u2: await sign(r.selfie_doc) })));
+    V.innerHTML = rows.length ? rows.map(r => `<section class="panel" style="border:2px solid var(--dark)">
+      <div class="rv-row"><h2 style="font-size:20px;margin:0">בקשה להחלפת מייל · אימות מול הצוות</h2><span class="tag" style="--c:var(--gold-12)">${r.status === 'more_info' ? 'מחכה למסמך' : 'ממתינה'}</span></div>
+      <div class="ac-two" style="margin-top:10px">
+        <div class="ac-opt" style="--c:var(--gray-30);background:var(--gray-15)"><h3>החשבון הקיים</h3><ul><li>${esc(r.account.name)} · ת"ז ••••••${esc(r.account.id_tail || '')}</li><li>מייל: <span dir="ltr">${esc(r.account.email || '')}</span></li><li>נפתח ב-${new Date(r.account.created).toLocaleDateString('he-IL')}</li><li>${r.account.reviews} ביקורות · ${r.account.reports} דיווחים${r.account.level && r.account.level !== 'ok' ? ' · ' + esc(r.account.level) : ''}</li></ul></div>
+        <div class="ac-opt" style="--c:var(--teal);background:var(--teal-12)"><h3>הבקשה החדשה</h3><ul><li>מייל מבוקש: <span dir="ltr">${esc(r.new_email)}</span></li><li>נשלחה ב-${fmt(r.at)}</li><li>סיבה: ${r.reason ? '"' + esc(r.reason) + '"' : 'לא נכתבה'}</li></ul>
+          <div class="row">${r.u1 ? `<a class="btn btn-line btn-sm" href="${r.u1}" target="_blank" rel="noopener">צילום תעודה</a>` : ''}${r.u2 ? `<a class="btn btn-line btn-sm" href="${r.u2}" target="_blank" rel="noopener">סלפי</a>` : ''}</div></div></div>
+      <p class="hint" style="margin-top:8px">משווים את התמונה והפרטים לחשבון הקיים. מאשרים רק כשברור שזה אותו אדם. אחרי האישור, החשבון הקיים עובר למייל החדש, והחשבון הריק של המבקש נמחק.</p>
+      <div class="fld"><label for="emn-${r.id}">הערה <small>חובה בבקשת מסמך, דחייה או חסימה · המבקש רואה אותה בבקשת מסמך ובדחייה</small></label><input type="text" id="emn-${r.id}" maxlength="300"></div>
+      <div class="row"><button class="btn btn-gold btn-sm" data-emd="${r.id}" data-x="approved">אישור: המייל מתעדכן</button><button class="btn btn-line btn-sm" data-emd="${r.id}" data-x="more_info">בקשת מסמך נוסף</button><button class="btn btn-line btn-sm" data-emd="${r.id}" data-x="rejected">דחייה</button><button class="btn btn-line btn-sm" data-emd="${r.id}" data-x="blocked">חסימה: חשד להתחזות</button></div></section>`).join('')
+      : '<p class="empty">אין בקשות להחלפת מייל.</p>';
+    $$('[data-emd]').forEach(b => b.onclick = async () => {
+      const id = b.dataset.emd, x = b.dataset.x, note = $('#emn-' + id).value.trim();
+      if (x !== 'approved' && !note) return toast('כתבו הערה.', 'err');
+      if (x === 'approved' && !b.dataset.armed) { b.dataset.armed = 1; b.textContent = 'לחיצה נוספת לאישור'; return; }
+      const { data: paths, error } = await sb.rpc('admin_decide_email_change', { p_id: id, p_decision: x, p_note: note || null });
+      if (error) return toast(errText(error), 'err');
+      const del = (paths || []).filter(Boolean);
+      if (del.length) {
+        const folder = del[0].split('/')[0], { data: fl } = await sb.storage.from('verification').list(folder, { limit: 200 });
+        const all = [...new Set([...del, ...(fl || []).filter(f => f.name.startsWith('email-')).map(f => `${folder}/${f.name}`)])];
+        await sb.storage.from('verification').remove(all).catch(() => {});
+      }
+      toast(({ approved: 'המייל עודכן. המסמכים נמחקו.', more_info: 'נשלחה בקשה למסמך נוסף', rejected: 'הבקשה נדחתה. המסמכים נמחקו.', blocked: 'הבקשה נחסמה. המסמכים נמחקו.' })[x]);
+      counts(); show('em');
+    });
   }
 
   async function ag() {

@@ -259,6 +259,7 @@
         $('#relog').onclick = async () => { await sb.auth.signOut(); location.href = '/login'; };
         return;
       }
+      if (error && /ACCOUNT_EXISTS_RETURN/.test(error.message || '')) return emailChange(row.id_number, files[0][1], files[1][1]);
       if (error) { $('#n').disabled = false; return (E.textContent = errText(error)); }
       for (const [name, f] of files) {
         if (!f) continue;
@@ -272,6 +273,92 @@
       M = await me(true); agencyUI = null; go(2);
     });
     if (sessionStorage.getItem('sm_docs_' + M.uid)) P.verification_uploaded = true;
+  }
+
+  // the ID already has an account (canvas S45): move that account to this email, after proof
+  async function emailChange(idn, idFile, selfieFile) {
+    const { data: h, error: he } = await sb.rpc('id_owner_hint', { p_id_number: idn });
+    $('#kicker').textContent = 'הרשמה · שלב 1'; $('#title').textContent = 'זיהינו את תעודת הזהות'; $('#lead').textContent = 'אפשר לעבור למייל חדש ולהמשיך עם כל ההיסטוריה.';
+    if (he || !h?.found) { view.innerHTML = `<section class="jn-card"><h2>לא הצלחנו להמשיך</h2><p style="margin:0">${esc(errText(he) || 'נסו שוב בעוד רגע.')}</p></section>`; return; }
+    const masked = `<b dir="ltr">${esc(h.email || '')}</b>`;
+    const relog = async () => { await sb.auth.signOut(); location.href = '/login'; };
+    const ask = () => {
+      view.innerHTML = `<section class="jn-card" style="border:2px solid var(--gold)"><h2>כבר יש חשבון עם תעודת הזהות הזו</h2>
+        <p style="margin:0">החשבון רשום למייל ${masked}. כל ההיסטוריה שלך שם: הכרטיס, הביקורות והעבודות. מה עושים?</p>
+        ${h.open ? '<p class="hs-note">כבר יש בקשה פתוחה להחלפת המייל של החשבון הזה. הצוות יטפל בה בקרוב.</p>' : `<div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">
+          <button class="jn-opt" type="button" id="ec-upd" style="text-align:start"><b>לעדכן את החשבון למייל החדש</b><small style="display:block">זה המייל שאני משתמש/ת בו היום</small></button>
+          <button class="jn-opt" type="button" id="ec-keep" style="text-align:start"><b>להישאר עם המייל הקודם</b><small style="display:block">אתחבר עם המייל הקודם, וההרשמה הזו תבוטל</small></button></div>`}
+        <p class="hint" style="margin-top:10px">הכתובת מוצגת חלקית, כדי שמי שרק יודע מספר זהות לא יגלה של מי החשבון.</p>
+        ${h.open ? '<div class="row"><button class="btn btn-line" type="button" id="ec-keep">כניסה עם המייל הקודם</button></div>' : ''}</section>`;
+      $('#ec-keep').onclick = relog;
+      $('#ec-upd')?.addEventListener('click', how);
+    };
+    const how = () => {
+      view.innerHTML = `<p style="margin:14px 0 0">כדי לשמור על החשבון, צריך להוכיח שהוא שלך. בוחרים דרך אחת:</p>
+        <div class="ac-two" style="margin-top:10px">
+          <section class="ac-opt" style="--c:var(--teal)"><h3>יש לי גישה למייל הקודם</h3><p>נשלח קישור אישור ל-${masked}. לוחצים עליו, והמייל מתעדכן מיד.</p>
+            <button class="btn btn-line hs-wide" type="button" disabled>שליחת קישור למייל הקודם</button><p class="hint" style="margin-top:6px">הדרך הזו תיפתח בקרוב, כשנחבר את שירות המיילים. בינתיים אפשר לאמת מול הצוות.</p></section>
+          <section class="ac-opt" style="--c:var(--dark)"><h3>אין לי גישה למייל הקודם</h3><p>מעלים צילום תעודת זהות וסלפי, כמו בהרשמה. הצוות משווה לפרטים השמורים ומאשר ידנית.</p>
+            <button class="btn btn-dark hs-wide" type="button" id="ec-docs">אימות מול הצוות</button><p class="hint" style="margin-top:6px">לרוב עד יום עבודה. עד האישור, החשבון הקודם נשאר כמו שהוא.</p></section></div>
+        <div class="row"><button class="btn btn-line" type="button" id="ec-back">חזרה</button></div>`;
+      $('#ec-back').onclick = ask; $('#ec-docs').onclick = docs;
+    };
+    const docs = () => {
+      view.innerHTML = `<section class="jn-card" style="border:2px solid var(--dark)"><h2>אימות מול הצוות</h2>
+        <div class="jn-grid" style="grid-template-columns:1fr 1fr">
+          <label class="jn-up"><input type="file" id="ec1" accept="image/*" hidden><b>צילום תעודת זהות</b><small>${idFile ? 'נבחר: ' + esc(idFile.name) : 'הצד עם התמונה'}</small></label>
+          <label class="jn-up"><input type="file" id="ec2" accept="image/*" hidden><b>סלפי עם התעודה</b><small>${selfieFile ? 'נבחר: ' + esc(selfieFile.name) : 'הפנים והתעודה בתמונה אחת'}</small></label></div>
+        <div class="fld" style="margin-top:10px"><label for="ecr">למה אין גישה למייל הקודם? <small>לא חובה · עוזר לצוות</small></label><input type="text" id="ecr" maxlength="300"></div>
+        <p class="err" id="ece" role="alert"></p>
+        <button class="btn btn-gold hs-big" type="button" id="ecs">שליחה לבדיקה</button>
+        <p class="hint" style="margin-top:8px">בקשה אחת פתוחה בכל פעם. המסמכים נמחקים אחרי הבדיקה, כמו בהרשמה.</p></section>`;
+      ['ec1', 'ec2'].forEach((k, i) => $('#' + k).addEventListener('change', e => { const f = e.target.files[0]; if (!f) return; if (i) selfieFile = f; else idFile = f; e.target.nextElementSibling.nextElementSibling.textContent = 'נבחר: ' + f.name; }));
+      $('#ecs').onclick = async () => {
+        const E = $('#ece');
+        if (!idFile || !selfieFile) return (E.textContent = 'צריך להעלות צילום תעודת זהות וסלפי.');
+        if (idFile.size > 10485760 || selfieFile.size > 10485760) return (E.textContent = 'קובץ גדול מ-10MB.');
+        $('#ecs').disabled = true;
+        const up = async (name, f) => { const ext = (f.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, ''), path = `${M.uid}/email-${name}-${Date.now()}.${ext}`;
+          const { error } = await sb.storage.from('verification').upload(path, f, { contentType: f.type }); if (error) throw error; return path; };
+        try {
+          const p1 = await up('id', idFile), p2 = await up('selfie', selfieFile);
+          const { error } = await sb.rpc('request_email_change', { p_id_number: idn, p_method: 'docs', p_reason: $('#ecr').value.trim() || null, p_id_doc: p1, p_selfie: p2 });
+          if (error) throw error;
+          pendingView({ status: 'pending' });
+        } catch (e) { $('#ecs').disabled = false; E.textContent = errText(e) || 'העלאת המסמך נכשלה. נסו שוב.'; }
+      };
+    };
+    ask();
+  }
+  function pendingView(r) {
+    $('#kicker').textContent = 'החלפת מייל';
+    if (r.status === 'rejected' || r.status === 'blocked') {
+      $('#title').textContent = 'הבקשה לא אושרה'; $('#lead').textContent = '';
+      view.innerHTML = `<section class="jn-card"><h2>הבקשה להחלפת המייל לא אושרה</h2>${r.note ? `<p style="margin:0">${esc(r.note)}</p>` : ''}<p class="hint" style="margin-top:8px">אפשר להיכנס עם המייל הקודם, או לפנות אלינו דרך "צור קשר".</p>
+        <div class="row"><button class="btn btn-line" type="button" id="ec-out">כניסה עם המייל הקודם</button></div></section>`;
+    } else if (r.status === 'more_info') {
+      $('#title').textContent = 'צריך עוד מסמך'; $('#lead').textContent = '';
+      view.innerHTML = `<section class="jn-card" style="border:2px solid var(--gold)"><h2>הצוות ביקש עוד מסמך</h2><p style="margin:0">${esc(r.note || '')}</p>
+        <div class="jn-grid" style="grid-template-columns:1fr 1fr;margin-top:10px"><label class="jn-up"><input type="file" id="mi1" accept="image/*" hidden><b>צילום תעודת זהות</b><small>בחירת קובץ</small></label><label class="jn-up"><input type="file" id="mi2" accept="image/*" hidden><b>סלפי עם התעודה</b><small>בחירת קובץ</small></label></div>
+        <p class="err" id="mie" role="alert"></p><button class="btn btn-gold hs-big" type="button" id="mis">שליחה שוב</button></section>`;
+      $$('#mi1,#mi2').forEach(i => i.addEventListener('change', e => { if (e.target.files[0]) e.target.nextElementSibling.nextElementSibling.textContent = 'נבחר: ' + e.target.files[0].name; }));
+      $('#mis').onclick = async () => {
+        const f1 = $('#mi1').files[0], f2 = $('#mi2').files[0]; if (!f1 || !f2) return ($('#mie').textContent = 'צריך שני קבצים.');
+        $('#mis').disabled = true;
+        try {
+          const up = async (n, f) => { const path = `${M.uid}/email-${n}-${Date.now()}.${(f.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '')}`; const { error } = await sb.storage.from('verification').upload(path, f, { contentType: f.type }); if (error) throw error; return path; };
+          const { error } = await sb.rpc('update_email_change_docs', { p_id: r.id, p_id_doc: await up('id', f1), p_selfie: await up('selfie', f2) }); if (error) throw error;
+          pendingView({ status: 'pending' });
+        } catch (e) { $('#mis').disabled = false; $('#mie').textContent = errText(e) || 'השליחה נכשלה.'; }
+      };
+      return;
+    } else {
+      $('#title').textContent = 'הבקשה נשלחה לצוות'; $('#lead').textContent = 'עד האישור, החשבון הקודם נשאר כמו שהוא.';
+      view.innerHTML = `<section class="jn-card" style="border:2px solid var(--teal)"><h2>הבקשה להחלפת המייל בבדיקה</h2>
+        <p style="margin:0">הצוות ישווה את המסמכים לפרטים השמורים. אחרי האישור, נכנסים עם המייל הזה וכל ההיסטוריה שם. בזמן הבדיקה לא צריך להירשם מחדש.</p>
+        <div class="row"><button class="btn btn-line" type="button" id="ec-out">יציאה</button></div></section>`;
+    }
+    $('#ec-out').onclick = async () => { await sb.auth.signOut(); location.href = '/login'; };
   }
 
   // step 2: professional details (personal accounts) -> card + private attributes
@@ -527,7 +614,8 @@
     };
   }
 
-  load().then(() => {
+  load().then(async () => {
+    if (!P?.id_number) { const { data: ec } = await sb.rpc('my_email_change'); if (ec && ['pending', 'more_info', 'rejected', 'blocked'].includes(ec.status)) return pendingView(ec); }
     const cardOpen = !isAgency() && (!CARD || ['draft', 'rejected'].includes(CARD.status));
     if (M.acc.verification === 'approved' && cardOpen) {
       if (CARD?.status === 'rejected') view.insertAdjacentHTML('beforebegin', '<p class="panel" style="margin:24px 0 0">הכרטיס לא אושר. אפשר לתקן ולשלוח שוב.</p>');
